@@ -1,0 +1,19 @@
+[package]
+name = "candela-nucleo"
+description = "Candela: aparatos, escenas, motor de luz y salidas DMX"
+edition.workspace = true
+version.workspace = true
+license.workspace = true
+
+[dependencies]
+anyhow.workspace = true
+if-addrs = "0.15"
+libc = "0.2"
+rustix = { version = "1", features = ["fs", "termios"] }
+serde.workspace = true
+serde_json.workspace = true
+socket2.workspace = true
+
+[dev-dependencies]
+candela-sim = { path = "../sim" }
+rustix = { version = "1", features = ["pty"] }

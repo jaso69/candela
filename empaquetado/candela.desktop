@@ -1,0 +1,14 @@
+[Desktop Entry]
+Type=Application
+Name=Candela
+GenericName=DMX lighting desk
+GenericName[es]=Mesa de luces DMX
+Comment=Control stage lights over Art-Net, sACN and USB
+Comment[es]=Maneja focos por Art-Net, sACN y USB
+Exec=candela
+Icon=candela
+Terminal=false
+Categories=AudioVideo;
+Keywords=dmx;artnet;sacn;lighting;stage;luces;focos;iluminación;escenario;
+StartupWMClass=candela
+SingleMainWindow=true

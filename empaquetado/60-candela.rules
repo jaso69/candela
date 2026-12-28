@@ -1,0 +1,2 @@
+# Interfaces DMX por USB (chip FTDI): que las pueda usar quien está sentado al equipo, sin ser administrador.
+SUBSYSTEM=="tty", ATTRS{idVendor}=="0403", ATTRS{idProduct}=="6001|6010|6011|6014|6015", MODE="0660", TAG+="uaccess"

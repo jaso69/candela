@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<component type="desktop-application">
+  <id>io.github.jaso69.candela</id>
+  <metadata_license>CC0-1.0</metadata_license>
+  <project_license>GPL-3.0-or-later</project_license>
+  <name>Candela</name>
+  <summary>DMX lighting desk</summary>
+  <summary xml:lang="es">Mesa de luces DMX</summary>
+  <developer id="io.github.jaso69"><name>jaso69</name></developer>
+  <description>
+    <p>Controls stage lights over Art-Net, sACN and USB interfaces: scenes, cue list, effects, moving heads and MIDI controllers.</p>
+    <p xml:lang="es">Maneja focos por Art-Net, sACN e interfaces USB: escenas, cuelist, efectos, cabezas móviles y controladores MIDI.</p>
+  </description>
+  <launchable type="desktop-id">candela.desktop</launchable>
+  <url type="homepage">https://github.com/jaso69/candela</url>
+  <provides><binary>candela</binary></provides>
+  <content_rating type="oars-1.1"/>
+  <releases><release version="0.1.0" date="2026-12-28"/></releases>
+</component>
