@@ -3,7 +3,7 @@
 use std::path::Path;
 use std::sync::Arc;
 
-use candela_nucleo::{Attr, Channel, Fixture, Id, Profile, Show, ofl, profile};
+use candela_nucleo::{Attr, Channel, Fixture, Id, Profile, Show, library, ofl, profile, qxf};
 use eframe::egui::{self, Align2, Color32, DragValue, FontId, Pos2, Rect, RichText, ScrollArea, Sense, Stroke, StrokeKind, TextEdit, Ui, Vec2};
 
 use crate::{App, Wanted, empty, modal, theme, widgets};
@@ -11,9 +11,13 @@ use crate::{App, Wanted, empty, modal, theme, widgets};
 pub struct Editor {
     universe: u16,
     pub adding: bool,
-    /// Los propios y los genéricos. None: hay que volver a leerlos.
-    library: Option<(Vec<Profile>, Vec<Profile>)>,
+    /// None: hay que volver a leer los propios.
+    catalog: Option<Arc<Catalog>>,
+    /// None: todas las marcas.
+    maker: Option<String>,
     query: String,
+    /// Los modos del modelo elegido.
+    modes: Vec<Profile>,
     chosen: Option<Profile>,
     name: String,
     count: u16,
@@ -21,9 +25,92 @@ pub struct Editor {
     pub writing: Option<Profile>,
 }
 
+/// Todos los modelos que se pueden añadir: los propios, los genéricos y los de serie.
+struct Catalog {
+    makers: Vec<String>,
+    models: Vec<Entry>,
+}
+
+struct Entry {
+    maker: String,
+    model: String,
+    /// En minúsculas, para buscar.
+    key: String,
+    from: From,
+}
+
+enum From {
+    Own(Vec<Profile>),
+    Generic(Profile),
+    Library(usize),
+}
+
+/// Los importados y los escritos a mano, juntos.
+const OWN: &str = "Propios";
+
+impl Catalog {
+    fn new(own: Vec<Profile>) -> Catalog {
+        let mut models: Vec<Entry> = Vec::new();
+        let entry = |maker: &str, model: &str, from| Entry { maker: maker.into(), model: model.into(), key: format!("{maker} {model}").to_lowercase(), from };
+        for p in own {
+            match models.last_mut() {
+                Some(Entry { from: From::Own(modes), .. }) if modes[0].maker == p.maker && modes[0].model == p.model => modes.push(p),
+                _ => models.push(entry(&p.maker.clone(), &p.model.clone(), From::Own(vec![p]))),
+            }
+        }
+        let has_own = !models.is_empty();
+        models.extend(profile::generic().into_iter().map(|p| entry(&p.maker.clone(), &p.model.clone(), From::Generic(p))));
+        let l = library::get();
+        models.extend(l.models.iter().enumerate().map(|(i, m)| entry(&m.maker, &m.model, From::Library(i))));
+        let mut makers: Vec<String> = l.models.iter().map(|m| m.maker.clone()).collect();
+        makers.sort_by_key(|m| m.to_lowercase());
+        makers.dedup();
+        makers.insert(0, "Genérico".into());
+        if has_own {
+            makers.insert(0, OWN.into());
+        }
+        Catalog { makers, models }
+    }
+
+    fn find(&self, maker: Option<&str>, query: &str) -> Vec<&Entry> {
+        let query = query.to_lowercase();
+        let words: Vec<&str> = query.split_whitespace().collect();
+        let of = |e: &Entry| maker.is_none_or(|m| if m == OWN { matches!(e.from, From::Own(_)) } else { e.maker == m });
+        self.models.iter().filter(|e| of(e) && words.iter().all(|w| e.key.contains(w))).collect()
+    }
+}
+
+impl Entry {
+    fn modes(&self) -> Vec<Profile> {
+        match &self.from {
+            From::Own(modes) => modes.clone(),
+            From::Generic(p) => vec![p.clone()],
+            From::Library(i) => library::get().modes(&library::get().models[*i]),
+        }
+    }
+}
+
+impl Editor {
+    /// Para las capturas.
+    #[cfg(debug_assertions)]
+    pub fn demo(&mut self, show: &Show) {
+        if !std::mem::replace(&mut self.adding, true) {
+            self.maker = Some("Elation".into());
+            self.modes = library::get().models.iter().find(|m| m.model == "KL Fresnel 6 FC").map(|m| library::get().modes(m)).unwrap_or_default();
+            self.choose(show, self.modes[2].clone());
+        }
+    }
+
+    fn choose(&mut self, show: &Show, p: Profile) {
+        self.name.clone_from(&p.model);
+        self.address = show.free(self.address.0, p.channels.len() as u16);
+        self.chosen = Some(p);
+    }
+}
+
 impl Default for Editor {
     fn default() -> Editor {
-        Editor { universe: 1, adding: false, library: None, query: String::new(), chosen: None, name: String::new(), count: 1, address: (1, 1), writing: None }
+        Editor { universe: 1, adding: false, catalog: None, maker: None, query: String::new(), modes: vec![], chosen: None, name: String::new(), count: 1, address: (1, 1), writing: None }
     }
 }
 
@@ -214,94 +301,84 @@ fn details(app: &mut App, ui: &mut Ui, show: &Show, old: &Fixture) {
     }
 }
 
+/// Una fila de una lista, de lado a lado.
+fn pick(ui: &mut Ui, on: bool, text: &str, right: &str) -> bool {
+    let size = Vec2::new(ui.available_width(), ROW);
+    ui.add(egui::Button::selectable(on, text).right_text(RichText::new(right).color(theme::MUTED)).truncate().min_size(size)).clicked()
+}
+
+const ROW: f32 = 32.0;
+
 fn add(app: &mut App, ctx: &egui::Context, show: &Show) {
-    if app.patch.library.is_none() {
-        app.patch.library = Some((app.keeper.store.profiles(), profile::generic()));
-    }
-    let Some((own, generic)) = app.patch.library.take() else { return };
-    let (mut fresh, mut place) = (false, None);
-    let keep = modal::show(ctx, "anadir", "Añadir aparatos", 800.0, |ui| {
+    let store = &app.keeper.store;
+    let catalog = app.patch.catalog.get_or_insert_with(|| Arc::new(Catalog::new(store.profiles()))).clone();
+    let mut place = None;
+    let height = (ctx.content_rect().height() - 120.0).clamp(400.0, 620.0);
+    let keep = modal::show(ctx, "anadir", "Añadir aparatos", 1000.0, |ui| {
         let mut keep = true;
-        ui.horizontal_top(|ui| {
-            ui.vertical(|ui| {
-                let p = &mut app.patch;
-                ui.set_width(430.0);
-                ui.add(TextEdit::singleline(&mut p.query).hint_text("Buscar marca o modelo").desired_width(410.0));
-                ScrollArea::vertical().id_salt("biblioteca").auto_shrink(false).min_scrolled_height(380.0).max_height(380.0).show(ui, |ui| {
-                    ui.spacing_mut().item_spacing.y = 3.0;
-                    let words: Vec<String> = p.query.to_lowercase().split_whitespace().map(str::to_owned).collect();
-                    for one in own.iter().chain(&generic).filter(|o| words.iter().all(|w| o.name().to_lowercase().contains(w))) {
-                        let on = p.chosen.as_ref() == Some(one);
-                        let button = egui::Button::selectable(on, one.name()).right_text(RichText::new(one.size()).color(theme::MUTED)).min_size(Vec2::new(412.0, 34.0));
-                        if ui.add(button).clicked() {
-                            p.chosen = Some(one.clone());
-                            p.name = one.model.clone();
-                            p.address = show.free(p.address.0, one.channels.len() as u16);
-                        }
-                    }
-                });
-            });
-            ui.separator();
-            ui.vertical(|ui| {
-                let p = &mut app.patch;
-                match &p.chosen {
-                    None => {
-                        ui.label(RichText::new("Elige uno de la lista. Si no está:").color(theme::MUTED));
-                    }
-                    Some(c) => {
-                        ui.label(RichText::new(c.name()).strong());
-                        egui::Grid::new("datos").num_columns(2).spacing([12.0, 10.0]).show(ui, |ui| {
-                            ui.label("Nombre");
-                            ui.add(TextEdit::singleline(&mut p.name).desired_width(190.0));
-                            ui.end_row();
-                            ui.label("Cuántos");
-                            ui.add(DragValue::new(&mut p.count).range(1..=200).speed(0.1));
-                            ui.end_row();
-                            ui.label("Universo");
-                            if ui.add(DragValue::new(&mut p.address.0).range(1..=u16::MAX).speed(0.05)).changed() {
-                                p.address = show.free(p.address.0, c.channels.len() as u16);
-                            }
-                            ui.end_row();
-                            ui.label("Dirección");
-                            ui.add(DragValue::new(&mut p.address.1).range(1..=(513 - c.channels.len().min(512)) as u16).speed(0.2));
-                            ui.end_row();
-                        });
-                        let mut after = show.clone();
-                        let ids = after.add(Arc::new(c.clone()), p.name.trim(), p.count as usize, p.address.0, p.address.1);
-                        let clash = ids.iter().filter_map(|id| after.fixture(*id)).find_map(|f| after.clash(f));
-                        if let Some(c) = &clash {
-                            ui.label(RichText::new(c).color(theme::ERROR));
-                        } else if let Some(last) = ids.last().and_then(|id| after.fixture(*id)) {
-                            ui.label(RichText::new(format!("Ocupan hasta el canal {}.{}", last.universe, last.last())).color(theme::MUTED));
-                        }
-                        ui.add_space(6.0);
-                        let ok = clash.is_none() && !p.name.trim().is_empty();
-                        if ui.add_enabled_ui(ok, |ui| widgets::main_button(ui, "Añadir")).inner.clicked() {
-                            place = Some((Arc::new(c.clone()), p.name.trim().to_owned(), p.count as usize, p.address));
-                            keep = false;
-                        }
+        let (all, _) = ui.allocate_exact_size(Vec2::new(1000.0, height), Sense::hover());
+        let mut zone = |x: f32, y: f32, width: f32| {
+            let rect = Rect::from_min_max(all.min + Vec2::new(x, y), Pos2::new(all.left() + x + width, all.bottom()));
+            let mut child = ui.new_child(egui::UiBuilder::new().id_salt(x as u32 + y as u32).max_rect(rect));
+            child.shrink_clip_rect(rect.expand(3.0));
+            child
+        };
+        let p = &mut app.patch;
+        let r = zone(0.0, 0.0, 610.0).add(TextEdit::singleline(&mut p.query).hint_text("Buscar marca o modelo").desired_width(600.0));
+        if r.changed() {
+            p.maker = None;
+        }
+        let ui = &mut zone(0.0, 42.0, 195.0);
+        ui.spacing_mut().item_spacing.y = 3.0;
+        ScrollArea::vertical().id_salt("marcas").auto_shrink(false).show_rows(ui, ROW, catalog.makers.len() + 1, |ui, rows| {
+            for i in rows {
+                let maker = i.checked_sub(1).map(|i| &catalog.makers[i]);
+                if pick(ui, p.maker.as_ref() == maker, maker.map_or("Todas las marcas", |m| m), "") {
+                    p.maker = maker.cloned();
+                    p.query.clear();
+                }
+            }
+        });
+        let ui = &mut zone(205.0, 42.0, 405.0);
+        ui.spacing_mut().item_spacing.y = 3.0;
+        let found = catalog.find(p.maker.as_deref(), &p.query);
+        if found.is_empty() {
+            ui.label(RichText::new("No hay ninguno que se llame así. Prueba solo con parte del modelo.").color(theme::MUTED));
+        }
+        ScrollArea::vertical().id_salt(("modelos", &p.maker, &p.query)).auto_shrink(false).show_rows(ui, ROW, found.len(), |ui, rows| {
+            for e in &found[rows] {
+                let on = p.chosen.as_ref().is_some_and(|c| c.maker == e.maker && c.model == e.model);
+                let own = if matches!(e.from, From::Own(_)) { "propio" } else { "" };
+                let name = if p.maker.as_deref().is_some_and(|m| m != OWN) || e.maker.is_empty() { e.model.clone() } else { format!("{} · {}", e.maker, e.model) };
+                if pick(ui, on, &name, own) {
+                    p.modes = e.modes();
+                    if let Some(first) = p.modes.first().cloned() {
+                        p.choose(show, first);
                     }
                 }
-                ui.add_space(14.0);
-                if ui.button("Importar un fichero…").on_hover_text("De open-fixture-library.org, donde hay cientos: se descarga en formato «Open Fixture Library JSON»").clicked() {
+            }
+        });
+        let ui = &mut zone(630.0, 0.0, 370.0);
+        ScrollArea::vertical().id_salt("elegido").auto_shrink(false).show(ui, |ui| {
+            match app.patch.chosen.clone() {
+                None => {
+                    ui.label(RichText::new("Elige la marca y el modelo, o búscalo arriba.").color(theme::MUTED));
+                }
+                Some(c) => place = chosen(app, ui, show, &c),
+            }
+            keep &= place.is_none();
+            ui.add_space(10.0);
+            ui.label(RichText::new("¿No está?").color(theme::MUTED));
+            ui.horizontal(|ui| {
+                if ui.button("Importar…").on_hover_text("Un fichero de la Open Fixture Library (.json) o de QLC+ (.qxf)").clicked() {
                     app.choose(Wanted::Profile, ui.ctx());
                 }
                 if ui.button("Escribirlo a mano…").clicked() {
                     app.patch.writing = Some(Profile { mode: "1".into(), channels: vec![Channel::new(Attr::Dimmer)], ..Default::default() });
                 }
-                if let Some(c) = app.patch.chosen.clone().filter(|c| own.contains(c)) {
-                    if ui.button("Editar este").clicked() {
-                        app.patch.writing = Some(c.clone());
-                    }
-                    if widgets::delete(ui, "perfil", "Quitar de la lista") {
-                        let r = app.keeper.store.delete_profile(&c);
-                        app.told("No se ha quitado", r);
-                        (app.patch.chosen, fresh) = (None, true);
-                    }
-                }
-                ui.add_space(14.0);
-                keep &= !ui.button("Cerrar").clicked();
             });
+            ui.add_space(10.0);
+            keep &= !ui.button("Cerrar").clicked();
         });
         keep
     });
@@ -309,11 +386,82 @@ fn add(app: &mut App, ctx: &egui::Context, show: &Show) {
         app.selection = app.motor.edit("añadir aparatos", |s| s.add(profile, &name, count, u, a));
         (app.patch.universe, app.patch.count) = (u, 1);
     }
-    if !fresh && app.patch.library.is_none() {
-        app.patch.library = Some((own, generic));
-    }
     // Con otra ventana encima, el Escape es para ella.
     app.patch.adding = keep;
+}
+
+type Place = (Arc<Profile>, String, usize, (u16, u16));
+
+/// El modelo elegido: su modo, cuántos y dónde. Devuelve lo que hay que añadir.
+fn chosen(app: &mut App, ui: &mut Ui, show: &Show, c: &Profile) -> Option<Place> {
+    let mut place = None;
+    let p = &mut app.patch;
+    ui.label(RichText::new([c.maker.as_str(), &c.model].join(" ").trim()).size(17.0).strong());
+    if p.modes.len() > 1 {
+        let mut other = None;
+        let label = |m: &Profile| format!("{} · {}", m.mode, m.size());
+        ui.label(RichText::new("Modo: el que tenga puesto el foco en su menú").color(theme::MUTED));
+        egui::ComboBox::from_id_salt("modo").width(ui.available_width() - 8.0).height(400.0).selected_text(label(c)).show_ui(ui, |ui| {
+            for m in &p.modes {
+                if ui.selectable_label(m == c, label(m)).clicked() {
+                    other = Some(m.clone());
+                }
+            }
+        });
+        if let Some(m) = other {
+            p.address = show.free(p.address.0, m.channels.len() as u16);
+            p.chosen = Some(m);
+        }
+    }
+    egui::CollapsingHeader::new(format!("Ver sus {}", c.size())).id_salt("sus-canales").show(ui, |ui| {
+        ScrollArea::vertical().id_salt("canales-del-modo").max_height(150.0).show(ui, |ui| {
+            for (i, ch) in c.channels.iter().enumerate() {
+                ui.label(RichText::new(format!("{}  {}", i + 1, ch.name)).size(13.0));
+            }
+        });
+    });
+    egui::Grid::new("datos").num_columns(2).spacing([12.0, 10.0]).show(ui, |ui| {
+        ui.label("Nombre");
+        ui.add(TextEdit::singleline(&mut p.name).desired_width(240.0));
+        ui.end_row();
+        ui.label("Cuántos");
+        ui.add(DragValue::new(&mut p.count).range(1..=200).speed(0.1));
+        ui.end_row();
+        ui.label("Universo");
+        if ui.add(DragValue::new(&mut p.address.0).range(1..=u16::MAX).speed(0.05)).changed() {
+            p.address = show.free(p.address.0, c.channels.len() as u16);
+        }
+        ui.end_row();
+        ui.label("Dirección");
+        ui.add(DragValue::new(&mut p.address.1).range(1..=(513 - c.channels.len().min(512)) as u16).speed(0.2));
+        ui.end_row();
+    });
+    let mut after = show.clone();
+    let ids = after.add(Arc::new(c.clone()), p.name.trim(), p.count as usize, p.address.0, p.address.1);
+    let clash = ids.iter().filter_map(|id| after.fixture(*id)).find_map(|f| after.clash(f));
+    if let Some(c) = &clash {
+        ui.label(RichText::new(c).color(theme::ERROR));
+    } else if let Some(last) = ids.last().and_then(|id| after.fixture(*id)) {
+        ui.label(RichText::new(format!("Ocupan hasta el canal {}.{}", last.universe, last.last())).color(theme::MUTED));
+    }
+    ui.add_space(6.0);
+    let ok = clash.is_none() && !p.name.trim().is_empty();
+    if ui.add_enabled_ui(ok, |ui| widgets::main_button(ui, "Añadir")).inner.clicked() {
+        place = Some((Arc::new(c.clone()), p.name.trim().to_owned(), p.count as usize, p.address));
+    }
+    let own = p.catalog.as_ref().is_some_and(|all| all.models.iter().any(|e| matches!(&e.from, From::Own(modes) if modes.contains(c))));
+    ui.horizontal(|ui| {
+        let (text, why) = if own { ("Editar…", "Canal a canal") } else { ("Copiar y cambiar…", "Si no coincide con el manual: se guarda en los propios") };
+        if ui.button(text).on_hover_text(why).clicked() {
+            app.patch.writing = Some(c.clone());
+        }
+        if own && widgets::delete(ui, "perfil", "Quitar de los propios") {
+            let r = app.keeper.store.delete_profile(c);
+            app.told("No se ha quitado", r);
+            (app.patch.chosen, app.patch.catalog, app.patch.modes) = (None, None, vec![]);
+        }
+    });
+    place
 }
 
 /// Un aparato propio, canal a canal.
@@ -383,8 +531,8 @@ fn write(app: &mut App, ctx: &egui::Context) {
     if done {
         let r = app.keeper.store.save_profile(&p);
         if app.told("No se ha guardado el aparato", r).is_some() {
-            app.patch.library = None;
-            (app.patch.name, app.patch.chosen) = (p.model.clone(), Some(p));
+            app.patch.catalog = None;
+            (app.patch.name, app.patch.modes, app.patch.chosen) = (p.model.clone(), vec![p.clone()], Some(p));
             return;
         }
     }
@@ -393,7 +541,7 @@ fn write(app: &mut App, ctx: &egui::Context) {
 
 pub fn import(app: &mut App, path: &Path) {
     let maker = path.parent().and_then(|p| p.file_name()).map(|n| n.to_string_lossy().into_owned()).filter(|n| n.contains('-')).unwrap_or_default();
-    let r = std::fs::read_to_string(path).map_err(Into::into).and_then(|t| ofl::read(&t, &maker));
+    let r = std::fs::read_to_string(path).map_err(Into::into).and_then(|t| if path.extension().is_some_and(|e| e.eq_ignore_ascii_case("qxf")) { Ok((qxf::read(&t)?, vec![])) } else { ofl::read(&t, &maker) });
     let Some((all, bad)) = app.told("No se puede importar", r) else { return };
     for p in &all {
         let r = app.keeper.store.save_profile(p);
@@ -407,13 +555,33 @@ pub fn import(app: &mut App, path: &Path) {
         false => app.say(format!("{}: {} modos. No se han podido leer: {}", first.model, all.len(), bad.join("; ")), true),
     }
     app.patch.query = first.model.clone();
+    app.patch.maker = None;
+    app.patch.modes = all.clone();
     app.patch.name = first.model.clone();
     app.patch.chosen = Some(first.clone());
-    app.patch.library = None;
+    app.patch.catalog = None;
 }
 
 /// Quién usa ese canal, para otras páginas.
 pub fn at(show: &Show, universe: u16, channel: u16) -> Option<(Id, String)> {
     let f = show.fixtures.iter().find(|f| f.universe == universe && (f.address..=f.last()).contains(&channel))?;
     Some((f.id, format!("{} — {}", f.name, f.profile.channels[(channel - f.address) as usize].name)))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn searching() {
+        let mine = Profile { maker: "Elation".into(), model: "Mío".into(), mode: "1".into(), channels: vec![Channel::new(Attr::Dimmer)] };
+        let other = Profile { mode: "2".into(), ..mine.clone() };
+        let c = Catalog::new(vec![mine, other]);
+        assert_eq!(c.makers[..2], ["Propios", "Genérico"]);
+        let own = c.find(Some(OWN), "");
+        assert_eq!((own.len(), own[0].modes().len()), (1, 2));
+        let found = c.find(None, "fresnel ELATION 6");
+        assert_eq!((found.len(), found[0].model.as_str(), found[0].modes().len()), (1, "KL Fresnel 6 FC", 6));
+        assert!(c.find(Some("Robe"), "").iter().all(|e| e.maker == "Robe") && c.find(None, "zzz").is_empty());
+    }
 }

@@ -93,14 +93,18 @@ Las del espectáculo, estén o no en Directo. Un clic en una la carga en Program
 
 ## Añadir
 
-Se elige el aparato y Candela propone el primer hueco libre. Los que pisan canales de otro salen en rojo. También se puede pulsar un canal libre del mapa.
+Se elige la marca y el modelo, o se escribe parte del nombre arriba, y después el **modo**: el mismo que tenga puesto el foco en su menú. Vienen más de dos mil modelos, y no hace falta internet.
+
+Candela propone el primer hueco libre. Los que pisan canales de otro salen en rojo. También se puede pulsar un canal libre del mapa.
+
+La lista la han hecho voluntarios y puede tener errores. «Ver sus canales» sirve para compararlos con el manual, y «Copiar y cambiar…» para corregirlos: el corregido queda en **Propios**.
 
 Si el foco no está en la lista:
 
-- **Importar un fichero:** en open-fixture-library.org se busca el modelo y se descarga como «Open Fixture Library JSON». Trae todos sus modos, gobos y colores.
-- **Escribirlo a mano:** los canales en el orden de su manual.
+- **Importar:** un fichero de open-fixture-library.org («Open Fixture Library JSON») o de QLC+ (.qxf), con todos sus modos.
+- **Escribirlo a mano:** los canales en el orden de su manual. Queda en «Propios» para todos los espectáculos.
 
-Una barra con varios píxeles se pone como varios focos RGB seguidos.
+Una barra con varios píxeles va toda de un color. Para llevar cada píxel por separado, se pone como varios focos RGB seguidos.
 
 ## Saber cuál es cuál
 

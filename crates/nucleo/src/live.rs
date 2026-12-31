@@ -401,6 +401,8 @@ impl Live {
             for (c, channel) in p.channels.iter().enumerate() {
                 let mut x = v[c];
                 match channel.attr {
+                    // Con varias y ninguna general, van todas a una.
+                    Attr::Dimmer => x = shown.unwrap_or(0.0),
                     _ if level == Some(c) => x = shown.unwrap_or(0.0),
                     a if a.emits() && level == Some(n) => x *= shown.unwrap_or(0.0),
                     // Sin otra cosa que lo apague, se cierra.

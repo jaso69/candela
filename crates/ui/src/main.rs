@@ -231,9 +231,9 @@ impl App {
         let (tx, ctx) = (self.files.0.clone(), ctx.clone());
         let name = format!("{}.json", self.keeper.title());
         std::thread::spawn(move || {
-            let dialog = rfd::FileDialog::new().add_filter("JSON", &["json"]);
+            let dialog = rfd::FileDialog::new().add_filter("Candela", if matches!(wanted, Wanted::Profile) { &["json", "qxf"][..] } else { &["json"] });
             let path = match wanted {
-                Wanted::Profile => dialog.set_title("Aparato de la Open Fixture Library").pick_file(),
+                Wanted::Profile => dialog.set_title("Aparato de la Open Fixture Library o de QLC+").pick_file(),
                 Wanted::OpenShow => dialog.set_title("Importar un espectáculo").pick_file(),
                 Wanted::SaveShow => dialog.set_title("Exportar el espectáculo").set_file_name(name).save_file(),
             };
@@ -390,7 +390,7 @@ impl App {
                 self.selection = g.fixtures.clone();
             }
             match std::env::var("CANDELA_MODAL").as_deref() {
-                Ok("anadir") => self.patch.adding = true,
+                Ok("anadir") => self.patch.demo(&show),
                 Ok("guardar") => self.program.ask_save(&show),
                 Ok("retocar") if self.now.editing.is_none() => self.motor.live(|l, s| l.base().into_iter().for_each(|b| l.edit(s, b))),
                 Ok("retocar") => {}

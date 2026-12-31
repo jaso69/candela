@@ -8,7 +8,7 @@ use crate::profile::{Attr, CLOSED, Cap, Channel, OPEN, Profile};
 
 /// Un perfil por modo, y los modos que no se han podido leer.
 pub fn read(text: &str, maker: &str) -> Result<(Vec<Profile>, Vec<String>)> {
-    let v: Value = serde_json::from_str(text).context("no es un fichero JSON")?;
+    let v = unfold(serde_json::from_str(text).context("no es un fichero JSON")?);
     let model = v["name"].as_str().context("no es un aparato de la Open Fixture Library")?;
     let modes = v["modes"].as_array().context("no es un aparato de la Open Fixture Library: no tiene modos")?;
     // La marca es la carpeta en la que está: dentro no la dice, salvo en las descargas.
@@ -27,8 +27,127 @@ pub fn read(text: &str, maker: &str) -> Result<(Vec<Profile>, Vec<String>)> {
     Ok((good, bad))
 }
 
+/// Los canales que se repiten en cada píxel, escritos uno a uno con los demás.
+fn unfold(mut v: Value) -> Value {
+    let Some(templates) = v["templateChannels"].as_object().cloned() else { return v };
+    let mut new = Vec::new();
+    for key in pixels(&v, "eachPixelXYZ").into_iter().chain(pixels(&v, "eachPixelGroup")) {
+        for (name, c) in &templates {
+            let text = c.to_string().replace("$pixelKey", &key);
+            new.push((name.replace("$pixelKey", &key), serde_json::from_str(&text).unwrap_or(Value::Null)));
+        }
+    }
+    if !v["availableChannels"].is_object() {
+        v["availableChannels"] = serde_json::json!({});
+    }
+    for (name, c) in new {
+        v["availableChannels"][name] = c;
+    }
+    v
+}
+
+/// Los nombres de los píxeles, en ese orden.
+fn pixels(v: &Value, order: &str) -> Vec<String> {
+    let m = &v["matrix"];
+    if order == "eachPixelGroup" {
+        return m["pixelGroups"].as_object().map(|g| g.keys().cloned().collect()).unwrap_or_default();
+    }
+    // Dónde está cada uno: x, y, z.
+    let mut all: Vec<([usize; 3], String)> = Vec::new();
+    if let Some(zs) = m["pixelKeys"].as_array() {
+        for (z, ys) in zs.iter().enumerate() {
+            for (y, xs) in ys.as_array().into_iter().flatten().enumerate() {
+                for (x, key) in xs.as_array().into_iter().flatten().enumerate() {
+                    all.extend(key.as_str().map(|k| ([x, y, z], k.to_owned())));
+                }
+            }
+        }
+    } else if let Some(n) = m["pixelCount"].as_array() {
+        let n: Vec<usize> = n.iter().map(|n| n.as_u64().unwrap_or(1).clamp(1, 512) as usize).collect();
+        let [nx, ny, nz] = n[..] else { return vec![] };
+        if nx * ny * nz > 512 {
+            return vec![];
+        }
+        for (z, y, x) in (0..nz).flat_map(|z| (0..ny).flat_map(move |y| (0..nx).map(move |x| (z, y, x)))) {
+            let used: Vec<String> = [(nx, x), (ny, y), (nz, z)].iter().filter(|(n, _)| *n > 1).map(|(_, i)| (i + 1).to_string()).collect();
+            let key = match used.len() {
+                0 => "1".into(),
+                1 => used[0].clone(),
+                2 => format!("({})", used.join(", ")),
+                _ => format!("({}, {}, {})", x + 1, y + 1, z + 1),
+            };
+            all.push(([x, y, z], key));
+        }
+    }
+    match order.strip_prefix("eachPixel") {
+        Some("ABC") => all.sort_by_cached_key(|(_, k)| natural(k)),
+        Some(axes) if axes.len() == 3 => all.sort_by_key(|(at, _)| {
+            // El primero que se nombra es el que corre más deprisa.
+            let mut by: Vec<usize> = axes.bytes().map(|a| at[(a.wrapping_sub(b'X') as usize).min(2)]).collect();
+            by.reverse();
+            by
+        }),
+        _ => return vec![],
+    }
+    all.into_iter().map(|(_, k)| k).collect()
+}
+
+/// Para que el 10 vaya detrás del 9.
+fn natural(s: &str) -> Vec<(u64, String)> {
+    let mut out: Vec<(u64, String)> = Vec::new();
+    let mut digits = false;
+    for c in s.to_lowercase().chars() {
+        match (c.to_digit(10), out.last_mut()) {
+            (Some(d), Some(last)) if digits => last.0 = last.0.saturating_mul(10).saturating_add(d as u64),
+            (Some(d), _) => out.push((d as u64, String::new())),
+            (None, Some(last)) if !digits => last.1.push(c),
+            (None, _) => out.push((u64::MAX, c.into())),
+        }
+        digits = c.is_ascii_digit();
+    }
+    out
+}
+
+/// Los canales de un modo, con los de los píxeles en su sitio.
+fn flat(v: &Value, keys: &[Value]) -> Result<Vec<Value>> {
+    let mut out = Vec::new();
+    for k in keys {
+        if k["insert"] != "matrixChannels" {
+            out.push(k.clone());
+            continue;
+        }
+        let keys = match &k["repeatFor"] {
+            Value::String(order) => pixels(v, order),
+            Value::Array(some) => some.iter().filter_map(|k| k.as_str().map(str::to_owned)).collect(),
+            _ => vec![],
+        };
+        let templates = k["templateChannels"].as_array().map(Vec::as_slice).unwrap_or_default();
+        let one = |t: &Value, key: &String| t.as_str().map_or(Value::Null, |t| t.replace("$pixelKey", key).into());
+        if keys.is_empty() || templates.is_empty() {
+            bail!("no se sabe cómo reparte los píxeles");
+        }
+        match k["channelOrder"].as_str() {
+            Some("perChannel") => templates.iter().for_each(|t| out.extend(keys.iter().map(|k| one(t, k)))),
+            _ => keys.iter().for_each(|k| out.extend(templates.iter().map(|t| one(t, k)))),
+        }
+    }
+    Ok(out)
+}
+
+/// Un canal que cambia de función según otro: el que es cuando ese otro está en reposo.
+fn switched<'a>(available: &'a serde_json::Map<String, Value>, alias: &str) -> Option<(&'a str, &'a Value)> {
+    let to = available.values().find_map(|c| {
+        let caps = c["capabilities"].as_array()?;
+        let rest = c["defaultValue"].as_u64().unwrap_or(0);
+        let has = |c: &&Value| c["switchChannels"][alias].is_string();
+        let now = |c: &&Value| c["dmxRange"][0].as_u64() <= Some(rest) && c["dmxRange"][1].as_u64() >= Some(rest);
+        caps.iter().filter(has).find(now).or_else(|| caps.iter().find(has))?["switchChannels"][alias].as_str()
+    })?;
+    available.get_key_value(to).map(|(k, c)| (k.as_str(), c))
+}
+
 fn channels(v: &Value, mode: &Value) -> Result<Vec<Channel>> {
-    let keys = mode["channels"].as_array().context("sin canales")?;
+    let keys = &flat(v, mode["channels"].as_array().context("sin canales")?)?;
     let available = v["availableChannels"].as_object();
     let aliases = |k: &str| -> Option<(String, usize)> {
         available?.iter().find_map(|(name, c)| c["fineChannelAliases"].as_array()?.iter().position(|a| a == k).map(|i| (name.clone(), i)))
@@ -41,10 +160,10 @@ fn channels(v: &Value, mode: &Value) -> Result<Vec<Channel>> {
                 continue;
             }
             Value::String(k) => k.as_str(),
-            _ => bail!("reparte los canales por píxeles, y eso no se sabe leer todavía"),
+            _ => bail!("tiene canales que no se saben leer"),
         };
-        if let Some(c) = available.and_then(|a| a.get(key)) {
-            out.push(channel(v, key, c));
+        if let Some((name, c)) = available.and_then(|a| a.get(key).map(|c| (key, c)).or_else(|| switched(a, key))) {
+            out.push(channel(v, name, c));
         } else if let Some((coarse, nth)) = aliases(key) {
             let at = keys.iter().position(|k| *k == coarse.as_str());
             let mut c = match at {
@@ -62,7 +181,6 @@ fn channels(v: &Value, mode: &Value) -> Result<Vec<Channel>> {
             }
             out.push(c);
         } else {
-            // Canales que cambian de función según otro: se dejan a mano.
             out.push(Channel::named(key, Attr::Other, 0));
         }
     }
@@ -70,18 +188,18 @@ fn channels(v: &Value, mode: &Value) -> Result<Vec<Channel>> {
     Ok(out)
 }
 
-/// La intensidad es una. Si hay más (por zonas, o un general), las otras se quedan a tope.
-fn only_one_dimmer(channels: &mut [Channel]) {
+/// La intensidad es una. Si hay más y una es la general, las otras se quedan a tope. Sin general
+/// (por zonas), se dejan: van todas a una.
+pub(crate) fn only_one_dimmer(channels: &mut [Channel]) {
     let dimmers: Vec<usize> = (0..channels.len()).filter(|i| channels[*i].attr == Attr::Dimmer && channels[*i].fine_of.is_none()).collect();
     if dimmers.len() < 2 {
         return;
     }
-    let general = |i: &usize| {
-        let c = &channels[*i];
-        let name = c.name.to_lowercase();
-        (c.range.is_some(), !(name.contains("master") || name == "dimmer" || name == "intensity"))
-    };
-    let keep = *dimmers.iter().min_by_key(|i| general(i)).unwrap_or(&dimmers[0]);
+    let named = |words: &[&str]| dimmers.iter().copied().filter(|i| words.contains(&channels[*i].name.to_lowercase().as_str())).collect::<Vec<_>>();
+    let master = dimmers.iter().copied().filter(|i| ["master", "general", "total", "global"].iter().any(|w| channels[*i].name.to_lowercase().contains(w))).collect::<Vec<_>>();
+    // Dos que se llamen igual no son uno general.
+    let found = [master, named(&["dimmer", "intensity"])].into_iter().find(|f| !f.is_empty());
+    let Some(&[keep]) = found.as_deref() else { return };
     for i in dimmers.into_iter().filter(|i| *i != keep) {
         let open = open(&channels[i].caps);
         let c = &mut channels[i];
@@ -94,7 +212,7 @@ fn only_one_dimmer(channels: &mut [Channel]) {
     }
 }
 
-fn open(caps: &[Cap]) -> Option<u8> {
+pub(crate) fn open(caps: &[Cap]) -> Option<u8> {
     caps.iter().find(|c| c.name.starts_with(OPEN)).map(|c| (c.middle() * 255.0).round() as u8)
 }
 
@@ -214,7 +332,7 @@ fn cap(v: &Value, key: &str, c: &Value) -> Option<Cap> {
     Some(Cap { from: from as u8, to: to as u8, name, color })
 }
 
-fn hex(s: &str) -> Option<[u8; 3]> {
+pub(crate) fn hex(s: &str) -> Option<[u8; 3]> {
     let n = u32::from_str_radix(s.strip_prefix('#')?, 16).ok()?;
     (s.len() == 7).then_some([(n >> 16) as u8, (n >> 8) as u8, n as u8])
 }
@@ -245,6 +363,31 @@ mod tests {
         let shutter = &p.channels[p.find(Attr::Shutter).unwrap()];
         let open = shutter.caps.iter().find(|c| c.name.starts_with(OPEN)).unwrap();
         assert!((open.from..=open.to).contains(&shutter.default));
+    }
+
+    #[test]
+    fn by_pixels() {
+        let text = r#"{"name":"X","matrix":{"pixelCount":[11,1,1]},"templateChannels":{
+            "Red $pixelKey":{"fineChannelAliases":["Red $pixelKey fine"],"capability":{"type":"ColorIntensity","color":"Red"}},
+            "Blue $pixelKey":{"capability":{"type":"ColorIntensity","color":"Blue"}}},
+            "modes":[{"name":"1","channels":[null,{"insert":"matrixChannels","repeatFor":"eachPixelABC","channelOrder":"perPixel","templateChannels":["Red $pixelKey","Red $pixelKey fine","Blue $pixelKey"]}]}]}"#;
+        let (all, bad) = read(text, "").unwrap();
+        let c = &all[0].channels;
+        assert!(bad.is_empty() && c.len() == 34);
+        assert_eq!((c[4].name.as_str(), c[5].fine_of, c[33].name.as_str(), c[33].attr), ("Red 2", Some(4), "Blue 11", Attr::Blue));
+        let square = serde_json::json!({"matrix": {"pixelKeys": [[["a", "b"], ["c", null]]]}});
+        assert_eq!((pixels(&square, "eachPixelXYZ"), pixels(&square, "eachPixelYXZ")), (vec!["a".into(), "b".into(), "c".into()], vec!["a".into(), "c".into(), "b".into()]));
+    }
+
+    #[test]
+    fn dimmers_without_a_master() {
+        let dimmer = |n: &str| Channel::named(n, Attr::Dimmer, 0);
+        let mut zones = vec![dimmer("Dimmer 1"), dimmer("Dimmer 2")];
+        only_one_dimmer(&mut zones);
+        assert!(zones.iter().all(|c| c.attr == Attr::Dimmer));
+        let mut with = vec![dimmer("Dimmer 1"), dimmer("Master Dimmer")];
+        only_one_dimmer(&mut with);
+        assert_eq!((with[0].attr, with[0].default, with[1].attr), (Attr::Other, 255, Attr::Dimmer));
     }
 
     #[test]

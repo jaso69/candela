@@ -1,0 +1,1345 @@
+[
+ {
+  "maker": "Elation",
+  "model": "KL Fresnel 6 FC",
+  "mode": "1ch Dimmer",
+  "channels": [
+   {
+    "name": "Dimmer",
+    "attr": "dimmer",
+    "default": 0
+   }
+  ]
+ },
+ {
+  "maker": "Elation",
+  "model": "KL Fresnel 6 FC",
+  "mode": "6ch Dimmer Color",
+  "channels": [
+   {
+    "name": "Dimmer",
+    "attr": "dimmer",
+    "default": 0
+   },
+   {
+    "name": "Dimmer fino",
+    "attr": "dimmer",
+    "default": 0,
+    "fine_of": 0
+   },
+   {
+    "name": "Shutter / strobe",
+    "attr": "shutter",
+    "default": 47,
+    "caps": [
+     {
+      "from": 0,
+      "to": 31,
+      "name": "Cerrado"
+     },
+     {
+      "from": 32,
+      "to": 63,
+      "name": "Abierto"
+     },
+     {
+      "from": 64,
+      "to": 95,
+      "name": "Strobe, de lento a rápido"
+     },
+     {
+      "from": 96,
+      "to": 127,
+      "name": "Abierto"
+     },
+     {
+      "from": 128,
+      "to": 159,
+      "name": "Pulso"
+     },
+     {
+      "from": 160,
+      "to": 191,
+      "name": "Abierto"
+     },
+     {
+      "from": 192,
+      "to": 223,
+      "name": "Strobe al azar, de lento a rápido"
+     },
+     {
+      "from": 224,
+      "to": 255,
+      "name": "Abierto"
+     }
+    ]
+   },
+   {
+    "name": "CTO",
+    "attr": "other",
+    "default": 0,
+    "caps": [
+     {
+      "from": 0,
+      "to": 23,
+      "name": "Sin corrección"
+     },
+     {
+      "from": 24,
+      "to": 85,
+      "name": "De 2400 K a 8500 K"
+     },
+     {
+      "from": 86,
+      "to": 255,
+      "name": "8500 K"
+     }
+    ]
+   },
+   {
+    "name": "Colores",
+    "attr": "color",
+    "default": 0,
+    "caps": [
+     {
+      "from": 0,
+      "to": 0,
+      "name": "Sin color"
+     },
+     {
+      "from": 1,
+      "to": 179,
+      "name": "Colores del muestrario"
+     },
+     {
+      "from": 180,
+      "to": 201,
+      "name": "Giro, de rápido a lento"
+     },
+     {
+      "from": 202,
+      "to": 207,
+      "name": "Parado"
+     },
+     {
+      "from": 208,
+      "to": 229,
+      "name": "Giro al revés, de lento a rápido"
+     },
+     {
+      "from": 230,
+      "to": 234,
+      "name": "Sin color"
+     },
+     {
+      "from": 235,
+      "to": 239,
+      "name": "Al azar, rápido"
+     },
+     {
+      "from": 240,
+      "to": 244,
+      "name": "Al azar, medio"
+     },
+     {
+      "from": 245,
+      "to": 249,
+      "name": "Al azar, lento"
+     },
+     {
+      "from": 250,
+      "to": 255,
+      "name": "Sin color"
+     }
+    ]
+   },
+   {
+    "name": "Control",
+    "attr": "other",
+    "default": 0,
+    "caps": [
+     {
+      "from": 0,
+      "to": 29,
+      "name": "Nada"
+     },
+     {
+      "from": 30,
+      "to": 39,
+      "name": "Ventilador automático"
+     },
+     {
+      "from": 40,
+      "to": 49,
+      "name": "Ventilador silencioso"
+     },
+     {
+      "from": 50,
+      "to": 59,
+      "name": "Ventilador a tope"
+     },
+     {
+      "from": 60,
+      "to": 99,
+      "name": "Nada"
+     },
+     {
+      "from": 100,
+      "to": 168,
+      "name": "Frecuencia, de 900 Hz a 25 kHz"
+     },
+     {
+      "from": 169,
+      "to": 200,
+      "name": "Nada"
+     },
+     {
+      "from": 201,
+      "to": 210,
+      "name": "Curva lineal"
+     },
+     {
+      "from": 211,
+      "to": 220,
+      "name": "Curva cuadrada"
+     },
+     {
+      "from": 221,
+      "to": 230,
+      "name": "Curva cuadrada inversa"
+     },
+     {
+      "from": 231,
+      "to": 240,
+      "name": "Curva en S"
+     },
+     {
+      "from": 241,
+      "to": 255,
+      "name": "Nada"
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "maker": "Elation",
+  "model": "KL Fresnel 6 FC",
+  "mode": "11ch Standard",
+  "channels": [
+   {
+    "name": "Dimmer",
+    "attr": "dimmer",
+    "default": 0
+   },
+   {
+    "name": "Dimmer fino",
+    "attr": "dimmer",
+    "default": 0,
+    "fine_of": 0
+   },
+   {
+    "name": "Shutter / strobe",
+    "attr": "shutter",
+    "default": 47,
+    "caps": [
+     {
+      "from": 0,
+      "to": 31,
+      "name": "Cerrado"
+     },
+     {
+      "from": 32,
+      "to": 63,
+      "name": "Abierto"
+     },
+     {
+      "from": 64,
+      "to": 95,
+      "name": "Strobe, de lento a rápido"
+     },
+     {
+      "from": 96,
+      "to": 127,
+      "name": "Abierto"
+     },
+     {
+      "from": 128,
+      "to": 159,
+      "name": "Pulso"
+     },
+     {
+      "from": 160,
+      "to": 191,
+      "name": "Abierto"
+     },
+     {
+      "from": 192,
+      "to": 223,
+      "name": "Strobe al azar, de lento a rápido"
+     },
+     {
+      "from": 224,
+      "to": 255,
+      "name": "Abierto"
+     }
+    ]
+   },
+   {
+    "name": "Rojo",
+    "attr": "red",
+    "default": 0
+   },
+   {
+    "name": "Verde",
+    "attr": "green",
+    "default": 0
+   },
+   {
+    "name": "Azul",
+    "attr": "blue",
+    "default": 0
+   },
+   {
+    "name": "Menta",
+    "attr": "lime",
+    "default": 0
+   },
+   {
+    "name": "Ámbar",
+    "attr": "amber",
+    "default": 0
+   },
+   {
+    "name": "CTO",
+    "attr": "other",
+    "default": 0,
+    "caps": [
+     {
+      "from": 0,
+      "to": 23,
+      "name": "Sin corrección"
+     },
+     {
+      "from": 24,
+      "to": 85,
+      "name": "De 2400 K a 8500 K"
+     },
+     {
+      "from": 86,
+      "to": 255,
+      "name": "8500 K"
+     }
+    ]
+   },
+   {
+    "name": "Colores",
+    "attr": "color",
+    "default": 0,
+    "caps": [
+     {
+      "from": 0,
+      "to": 0,
+      "name": "Sin color"
+     },
+     {
+      "from": 1,
+      "to": 179,
+      "name": "Colores del muestrario"
+     },
+     {
+      "from": 180,
+      "to": 201,
+      "name": "Giro, de rápido a lento"
+     },
+     {
+      "from": 202,
+      "to": 207,
+      "name": "Parado"
+     },
+     {
+      "from": 208,
+      "to": 229,
+      "name": "Giro al revés, de lento a rápido"
+     },
+     {
+      "from": 230,
+      "to": 234,
+      "name": "Sin color"
+     },
+     {
+      "from": 235,
+      "to": 239,
+      "name": "Al azar, rápido"
+     },
+     {
+      "from": 240,
+      "to": 244,
+      "name": "Al azar, medio"
+     },
+     {
+      "from": 245,
+      "to": 249,
+      "name": "Al azar, lento"
+     },
+     {
+      "from": 250,
+      "to": 255,
+      "name": "Sin color"
+     }
+    ]
+   },
+   {
+    "name": "Control",
+    "attr": "other",
+    "default": 0,
+    "caps": [
+     {
+      "from": 0,
+      "to": 29,
+      "name": "Nada"
+     },
+     {
+      "from": 30,
+      "to": 39,
+      "name": "Ventilador automático"
+     },
+     {
+      "from": 40,
+      "to": 49,
+      "name": "Ventilador silencioso"
+     },
+     {
+      "from": 50,
+      "to": 59,
+      "name": "Ventilador a tope"
+     },
+     {
+      "from": 60,
+      "to": 99,
+      "name": "Nada"
+     },
+     {
+      "from": 100,
+      "to": 168,
+      "name": "Frecuencia, de 900 Hz a 25 kHz"
+     },
+     {
+      "from": 169,
+      "to": 200,
+      "name": "Nada"
+     },
+     {
+      "from": 201,
+      "to": 210,
+      "name": "Curva lineal"
+     },
+     {
+      "from": 211,
+      "to": 220,
+      "name": "Curva cuadrada"
+     },
+     {
+      "from": 221,
+      "to": 230,
+      "name": "Curva cuadrada inversa"
+     },
+     {
+      "from": 231,
+      "to": 240,
+      "name": "Curva en S"
+     },
+     {
+      "from": 241,
+      "to": 255,
+      "name": "Nada"
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "maker": "Elation",
+  "model": "KL Fresnel 6 FC",
+  "mode": "18ch Extended",
+  "channels": [
+   {
+    "name": "Dimmer",
+    "attr": "dimmer",
+    "default": 0
+   },
+   {
+    "name": "Dimmer fino",
+    "attr": "dimmer",
+    "default": 0,
+    "fine_of": 0
+   },
+   {
+    "name": "Shutter / strobe",
+    "attr": "shutter",
+    "default": 47,
+    "caps": [
+     {
+      "from": 0,
+      "to": 31,
+      "name": "Cerrado"
+     },
+     {
+      "from": 32,
+      "to": 63,
+      "name": "Abierto"
+     },
+     {
+      "from": 64,
+      "to": 95,
+      "name": "Strobe, de lento a rápido"
+     },
+     {
+      "from": 96,
+      "to": 127,
+      "name": "Abierto"
+     },
+     {
+      "from": 128,
+      "to": 159,
+      "name": "Pulso"
+     },
+     {
+      "from": 160,
+      "to": 191,
+      "name": "Abierto"
+     },
+     {
+      "from": 192,
+      "to": 223,
+      "name": "Strobe al azar, de lento a rápido"
+     },
+     {
+      "from": 224,
+      "to": 255,
+      "name": "Abierto"
+     }
+    ]
+   },
+   {
+    "name": "Rojo",
+    "attr": "red",
+    "default": 0
+   },
+   {
+    "name": "Rojo fino",
+    "attr": "red",
+    "default": 0,
+    "fine_of": 3
+   },
+   {
+    "name": "Verde",
+    "attr": "green",
+    "default": 0
+   },
+   {
+    "name": "Verde fino",
+    "attr": "green",
+    "default": 0,
+    "fine_of": 5
+   },
+   {
+    "name": "Azul",
+    "attr": "blue",
+    "default": 0
+   },
+   {
+    "name": "Azul fino",
+    "attr": "blue",
+    "default": 0,
+    "fine_of": 7
+   },
+   {
+    "name": "Menta",
+    "attr": "lime",
+    "default": 0
+   },
+   {
+    "name": "Menta fino",
+    "attr": "lime",
+    "default": 0,
+    "fine_of": 9
+   },
+   {
+    "name": "Ámbar",
+    "attr": "amber",
+    "default": 0
+   },
+   {
+    "name": "Ámbar fino",
+    "attr": "amber",
+    "default": 0,
+    "fine_of": 11
+   },
+   {
+    "name": "CTO",
+    "attr": "other",
+    "default": 0,
+    "caps": [
+     {
+      "from": 0,
+      "to": 23,
+      "name": "Sin corrección"
+     },
+     {
+      "from": 24,
+      "to": 85,
+      "name": "De 2400 K a 8500 K"
+     },
+     {
+      "from": 86,
+      "to": 255,
+      "name": "8500 K"
+     }
+    ]
+   },
+   {
+    "name": "Colores",
+    "attr": "color",
+    "default": 0,
+    "caps": [
+     {
+      "from": 0,
+      "to": 0,
+      "name": "Sin color"
+     },
+     {
+      "from": 1,
+      "to": 179,
+      "name": "Colores del muestrario"
+     },
+     {
+      "from": 180,
+      "to": 201,
+      "name": "Giro, de rápido a lento"
+     },
+     {
+      "from": 202,
+      "to": 207,
+      "name": "Parado"
+     },
+     {
+      "from": 208,
+      "to": 229,
+      "name": "Giro al revés, de lento a rápido"
+     },
+     {
+      "from": 230,
+      "to": 234,
+      "name": "Sin color"
+     },
+     {
+      "from": 235,
+      "to": 239,
+      "name": "Al azar, rápido"
+     },
+     {
+      "from": 240,
+      "to": 244,
+      "name": "Al azar, medio"
+     },
+     {
+      "from": 245,
+      "to": 249,
+      "name": "Al azar, lento"
+     },
+     {
+      "from": 250,
+      "to": 255,
+      "name": "Sin color"
+     }
+    ]
+   },
+   {
+    "name": "Corrección de verde",
+    "attr": "other",
+    "default": 0,
+    "caps": [
+     {
+      "from": 0,
+      "to": 0,
+      "name": "Nada"
+     },
+     {
+      "from": 1,
+      "to": 127,
+      "name": "De menos verde a neutro"
+     },
+     {
+      "from": 128,
+      "to": 128,
+      "name": "Neutro"
+     },
+     {
+      "from": 129,
+      "to": 255,
+      "name": "De neutro a más verde"
+     }
+    ]
+   },
+   {
+    "name": "Modo de dimmer",
+    "attr": "other",
+    "default": 0,
+    "caps": [
+     {
+      "from": 0,
+      "to": 20,
+      "name": "Estándar"
+     },
+     {
+      "from": 21,
+      "to": 40,
+      "name": "Stage"
+     },
+     {
+      "from": 41,
+      "to": 60,
+      "name": "TV"
+     },
+     {
+      "from": 61,
+      "to": 80,
+      "name": "Architectural"
+     },
+     {
+      "from": 81,
+      "to": 100,
+      "name": "Theatre"
+     },
+     {
+      "from": 101,
+      "to": 120,
+      "name": "Stage 2"
+     },
+     {
+      "from": 121,
+      "to": 141,
+      "name": "Retardo, de 0 a 10 s"
+     },
+     {
+      "from": 142,
+      "to": 255,
+      "name": "Nada"
+     }
+    ]
+   },
+   {
+    "name": "Control",
+    "attr": "other",
+    "default": 0,
+    "caps": [
+     {
+      "from": 0,
+      "to": 29,
+      "name": "Nada"
+     },
+     {
+      "from": 30,
+      "to": 39,
+      "name": "Ventilador automático"
+     },
+     {
+      "from": 40,
+      "to": 49,
+      "name": "Ventilador silencioso"
+     },
+     {
+      "from": 50,
+      "to": 59,
+      "name": "Ventilador a tope"
+     },
+     {
+      "from": 60,
+      "to": 99,
+      "name": "Nada"
+     },
+     {
+      "from": 100,
+      "to": 168,
+      "name": "Frecuencia, de 900 Hz a 25 kHz"
+     },
+     {
+      "from": 169,
+      "to": 200,
+      "name": "Nada"
+     },
+     {
+      "from": 201,
+      "to": 210,
+      "name": "Curva lineal"
+     },
+     {
+      "from": 211,
+      "to": 220,
+      "name": "Curva cuadrada"
+     },
+     {
+      "from": 221,
+      "to": 230,
+      "name": "Curva cuadrada inversa"
+     },
+     {
+      "from": 231,
+      "to": 240,
+      "name": "Curva en S"
+     },
+     {
+      "from": 241,
+      "to": 255,
+      "name": "Nada"
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "maker": "Elation",
+  "model": "KL Fresnel 6 FC",
+  "mode": "9ch CMY",
+  "channels": [
+   {
+    "name": "Dimmer",
+    "attr": "dimmer",
+    "default": 0
+   },
+   {
+    "name": "Dimmer fino",
+    "attr": "dimmer",
+    "default": 0,
+    "fine_of": 0
+   },
+   {
+    "name": "Shutter / strobe",
+    "attr": "shutter",
+    "default": 47,
+    "caps": [
+     {
+      "from": 0,
+      "to": 31,
+      "name": "Cerrado"
+     },
+     {
+      "from": 32,
+      "to": 63,
+      "name": "Abierto"
+     },
+     {
+      "from": 64,
+      "to": 95,
+      "name": "Strobe, de lento a rápido"
+     },
+     {
+      "from": 96,
+      "to": 127,
+      "name": "Abierto"
+     },
+     {
+      "from": 128,
+      "to": 159,
+      "name": "Pulso"
+     },
+     {
+      "from": 160,
+      "to": 191,
+      "name": "Abierto"
+     },
+     {
+      "from": 192,
+      "to": 223,
+      "name": "Strobe al azar, de lento a rápido"
+     },
+     {
+      "from": 224,
+      "to": 255,
+      "name": "Abierto"
+     }
+    ]
+   },
+   {
+    "name": "Cian",
+    "attr": "cyan",
+    "default": 0
+   },
+   {
+    "name": "Magenta",
+    "attr": "magenta",
+    "default": 0
+   },
+   {
+    "name": "Amarillo",
+    "attr": "yellow",
+    "default": 0
+   },
+   {
+    "name": "CTO",
+    "attr": "other",
+    "default": 0,
+    "caps": [
+     {
+      "from": 0,
+      "to": 23,
+      "name": "Sin corrección"
+     },
+     {
+      "from": 24,
+      "to": 85,
+      "name": "De 2400 K a 8500 K"
+     },
+     {
+      "from": 86,
+      "to": 255,
+      "name": "8500 K"
+     }
+    ]
+   },
+   {
+    "name": "Colores",
+    "attr": "color",
+    "default": 0,
+    "caps": [
+     {
+      "from": 0,
+      "to": 0,
+      "name": "Sin color"
+     },
+     {
+      "from": 1,
+      "to": 179,
+      "name": "Colores del muestrario"
+     },
+     {
+      "from": 180,
+      "to": 201,
+      "name": "Giro, de rápido a lento"
+     },
+     {
+      "from": 202,
+      "to": 207,
+      "name": "Parado"
+     },
+     {
+      "from": 208,
+      "to": 229,
+      "name": "Giro al revés, de lento a rápido"
+     },
+     {
+      "from": 230,
+      "to": 234,
+      "name": "Sin color"
+     },
+     {
+      "from": 235,
+      "to": 239,
+      "name": "Al azar, rápido"
+     },
+     {
+      "from": 240,
+      "to": 244,
+      "name": "Al azar, medio"
+     },
+     {
+      "from": 245,
+      "to": 249,
+      "name": "Al azar, lento"
+     },
+     {
+      "from": 250,
+      "to": 255,
+      "name": "Sin color"
+     }
+    ]
+   },
+   {
+    "name": "Control",
+    "attr": "other",
+    "default": 0,
+    "caps": [
+     {
+      "from": 0,
+      "to": 29,
+      "name": "Nada"
+     },
+     {
+      "from": 30,
+      "to": 39,
+      "name": "Ventilador automático"
+     },
+     {
+      "from": 40,
+      "to": 49,
+      "name": "Ventilador silencioso"
+     },
+     {
+      "from": 50,
+      "to": 59,
+      "name": "Ventilador a tope"
+     },
+     {
+      "from": 60,
+      "to": 99,
+      "name": "Nada"
+     },
+     {
+      "from": 100,
+      "to": 168,
+      "name": "Frecuencia, de 900 Hz a 25 kHz"
+     },
+     {
+      "from": 169,
+      "to": 200,
+      "name": "Nada"
+     },
+     {
+      "from": 201,
+      "to": 210,
+      "name": "Curva lineal"
+     },
+     {
+      "from": 211,
+      "to": 220,
+      "name": "Curva cuadrada"
+     },
+     {
+      "from": 221,
+      "to": 230,
+      "name": "Curva cuadrada inversa"
+     },
+     {
+      "from": 231,
+      "to": 240,
+      "name": "Curva en S"
+     },
+     {
+      "from": 241,
+      "to": 255,
+      "name": "Nada"
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "maker": "Elation",
+  "model": "KL Fresnel 6 FC",
+  "mode": "14ch CMY Extended",
+  "channels": [
+   {
+    "name": "Dimmer",
+    "attr": "dimmer",
+    "default": 0
+   },
+   {
+    "name": "Dimmer fino",
+    "attr": "dimmer",
+    "default": 0,
+    "fine_of": 0
+   },
+   {
+    "name": "Shutter / strobe",
+    "attr": "shutter",
+    "default": 47,
+    "caps": [
+     {
+      "from": 0,
+      "to": 31,
+      "name": "Cerrado"
+     },
+     {
+      "from": 32,
+      "to": 63,
+      "name": "Abierto"
+     },
+     {
+      "from": 64,
+      "to": 95,
+      "name": "Strobe, de lento a rápido"
+     },
+     {
+      "from": 96,
+      "to": 127,
+      "name": "Abierto"
+     },
+     {
+      "from": 128,
+      "to": 159,
+      "name": "Pulso"
+     },
+     {
+      "from": 160,
+      "to": 191,
+      "name": "Abierto"
+     },
+     {
+      "from": 192,
+      "to": 223,
+      "name": "Strobe al azar, de lento a rápido"
+     },
+     {
+      "from": 224,
+      "to": 255,
+      "name": "Abierto"
+     }
+    ]
+   },
+   {
+    "name": "Cian",
+    "attr": "cyan",
+    "default": 0
+   },
+   {
+    "name": "Cian fino",
+    "attr": "cyan",
+    "default": 0,
+    "fine_of": 3
+   },
+   {
+    "name": "Magenta",
+    "attr": "magenta",
+    "default": 0
+   },
+   {
+    "name": "Magenta fino",
+    "attr": "magenta",
+    "default": 0,
+    "fine_of": 5
+   },
+   {
+    "name": "Amarillo",
+    "attr": "yellow",
+    "default": 0
+   },
+   {
+    "name": "Amarillo fino",
+    "attr": "yellow",
+    "default": 0,
+    "fine_of": 7
+   },
+   {
+    "name": "CTO",
+    "attr": "other",
+    "default": 0,
+    "caps": [
+     {
+      "from": 0,
+      "to": 23,
+      "name": "Sin corrección"
+     },
+     {
+      "from": 24,
+      "to": 85,
+      "name": "De 2400 K a 8500 K"
+     },
+     {
+      "from": 86,
+      "to": 255,
+      "name": "8500 K"
+     }
+    ]
+   },
+   {
+    "name": "Colores",
+    "attr": "color",
+    "default": 0,
+    "caps": [
+     {
+      "from": 0,
+      "to": 0,
+      "name": "Sin color"
+     },
+     {
+      "from": 1,
+      "to": 179,
+      "name": "Colores del muestrario"
+     },
+     {
+      "from": 180,
+      "to": 201,
+      "name": "Giro, de rápido a lento"
+     },
+     {
+      "from": 202,
+      "to": 207,
+      "name": "Parado"
+     },
+     {
+      "from": 208,
+      "to": 229,
+      "name": "Giro al revés, de lento a rápido"
+     },
+     {
+      "from": 230,
+      "to": 234,
+      "name": "Sin color"
+     },
+     {
+      "from": 235,
+      "to": 239,
+      "name": "Al azar, rápido"
+     },
+     {
+      "from": 240,
+      "to": 244,
+      "name": "Al azar, medio"
+     },
+     {
+      "from": 245,
+      "to": 249,
+      "name": "Al azar, lento"
+     },
+     {
+      "from": 250,
+      "to": 255,
+      "name": "Sin color"
+     }
+    ]
+   },
+   {
+    "name": "Corrección de verde",
+    "attr": "other",
+    "default": 0,
+    "caps": [
+     {
+      "from": 0,
+      "to": 0,
+      "name": "Nada"
+     },
+     {
+      "from": 1,
+      "to": 127,
+      "name": "De menos verde a neutro"
+     },
+     {
+      "from": 128,
+      "to": 128,
+      "name": "Neutro"
+     },
+     {
+      "from": 129,
+      "to": 255,
+      "name": "De neutro a más verde"
+     }
+    ]
+   },
+   {
+    "name": "Modo de dimmer",
+    "attr": "other",
+    "default": 0,
+    "caps": [
+     {
+      "from": 0,
+      "to": 20,
+      "name": "Estándar"
+     },
+     {
+      "from": 21,
+      "to": 40,
+      "name": "Stage"
+     },
+     {
+      "from": 41,
+      "to": 60,
+      "name": "TV"
+     },
+     {
+      "from": 61,
+      "to": 80,
+      "name": "Architectural"
+     },
+     {
+      "from": 81,
+      "to": 100,
+      "name": "Theatre"
+     },
+     {
+      "from": 101,
+      "to": 120,
+      "name": "Stage 2"
+     },
+     {
+      "from": 121,
+      "to": 141,
+      "name": "Retardo, de 0 a 10 s"
+     },
+     {
+      "from": 142,
+      "to": 255,
+      "name": "Nada"
+     }
+    ]
+   },
+   {
+    "name": "Control",
+    "attr": "other",
+    "default": 0,
+    "caps": [
+     {
+      "from": 0,
+      "to": 29,
+      "name": "Nada"
+     },
+     {
+      "from": 30,
+      "to": 39,
+      "name": "Ventilador automático"
+     },
+     {
+      "from": 40,
+      "to": 49,
+      "name": "Ventilador silencioso"
+     },
+     {
+      "from": 50,
+      "to": 59,
+      "name": "Ventilador a tope"
+     },
+     {
+      "from": 60,
+      "to": 99,
+      "name": "Nada"
+     },
+     {
+      "from": 100,
+      "to": 168,
+      "name": "Frecuencia, de 900 Hz a 25 kHz"
+     },
+     {
+      "from": 169,
+      "to": 200,
+      "name": "Nada"
+     },
+     {
+      "from": 201,
+      "to": 210,
+      "name": "Curva lineal"
+     },
+     {
+      "from": 211,
+      "to": 220,
+      "name": "Curva cuadrada"
+     },
+     {
+      "from": 221,
+      "to": 230,
+      "name": "Curva cuadrada inversa"
+     },
+     {
+      "from": 231,
+      "to": 240,
+      "name": "Curva en S"
+     },
+     {
+      "from": 241,
+      "to": 255,
+      "name": "Nada"
+     }
+    ]
+   }
+  ]
+ }
+]
