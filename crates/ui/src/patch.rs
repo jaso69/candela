@@ -150,10 +150,13 @@ fn open_adding(app: &mut App, show: &Show, at: Option<u16>) {
 
 fn list(app: &mut App, ui: &mut Ui, show: &Show) {
     ui.horizontal(|ui| {
-        if widgets::main_button(ui, "Añadir aparatos…").clicked() {
+        if widgets::main_button(ui, "Añadir equipo…").clicked() {
             open_adding(app, show, None);
         }
-        ui.label(RichText::new(format!("{} aparatos", show.fixtures.len())).color(theme::MUTED));
+        ui.label(RichText::new(match show.fixtures.len() {
+            1 => "1 equipo".to_owned(),
+            n => format!("{n} equipos"),
+        }).color(theme::MUTED));
     });
     if show.fixtures.is_empty() {
         empty(ui, "Todavía no hay ninguno", "Añade los focos con la dirección que tienen puesta en su menú.");
@@ -314,7 +317,7 @@ fn add(app: &mut App, ctx: &egui::Context, show: &Show) {
     let catalog = app.patch.catalog.get_or_insert_with(|| Arc::new(Catalog::new(store.profiles()))).clone();
     let mut place = None;
     let height = (ctx.content_rect().height() - 120.0).clamp(400.0, 620.0);
-    let keep = modal::show(ctx, "anadir", "Añadir aparatos", 1000.0, |ui| {
+    let keep = modal::show(ctx, "anadir", "Añadir equipo", 1000.0, |ui| {
         let mut keep = true;
         let (all, _) = ui.allocate_exact_size(Vec2::new(1000.0, height), Sense::hover());
         let mut zone = |x: f32, y: f32, width: f32| {
@@ -468,7 +471,7 @@ fn chosen(app: &mut App, ui: &mut Ui, show: &Show, c: &Profile) -> Option<Place>
 fn write(app: &mut App, ctx: &egui::Context) {
     let Some(mut p) = app.patch.writing.take() else { return };
     let mut done = false;
-    let keep = modal::show(ctx, "escribir", "Aparato propio", 780.0, |ui| {
+    let keep = modal::show(ctx, "escribir", "Equipo propio", 780.0, |ui| {
         ui.horizontal(|ui| {
             for (value, hint) in [(&mut p.maker, "Marca"), (&mut p.model, "Modelo"), (&mut p.mode, "Modo")] {
                 ui.add(TextEdit::singleline(value).hint_text(hint).desired_width(230.0));
@@ -530,7 +533,7 @@ fn write(app: &mut App, ctx: &egui::Context) {
     });
     if done {
         let r = app.keeper.store.save_profile(&p);
-        if app.told("No se ha guardado el aparato", r).is_some() {
+        if app.told("No se ha guardado el equipo", r).is_some() {
             app.patch.catalog = None;
             (app.patch.name, app.patch.modes, app.patch.chosen) = (p.model.clone(), vec![p.clone()], Some(p));
             return;
@@ -545,7 +548,7 @@ pub fn import(app: &mut App, path: &Path) {
     let Some((all, bad)) = app.told("No se puede importar", r) else { return };
     for p in &all {
         let r = app.keeper.store.save_profile(p);
-        if app.told("No se ha guardado el aparato", r).is_none() {
+        if app.told("No se ha guardado el equipo", r).is_none() {
             return;
         }
     }

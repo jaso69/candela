@@ -233,7 +233,7 @@ impl App {
         std::thread::spawn(move || {
             let dialog = rfd::FileDialog::new().add_filter("Candela", if matches!(wanted, Wanted::Profile) { &["json", "qxf"][..] } else { &["json"] });
             let path = match wanted {
-                Wanted::Profile => dialog.set_title("Aparato de la Open Fixture Library o de QLC+").pick_file(),
+                Wanted::Profile => dialog.set_title("Equipo de la Open Fixture Library o de QLC+").pick_file(),
                 Wanted::OpenShow => dialog.set_title("Importar un espectáculo").pick_file(),
                 Wanted::SaveShow => dialog.set_title("Exportar el espectáculo").set_file_name(name).save_file(),
             };
@@ -326,7 +326,7 @@ impl App {
         }
         let mut shut = false;
         let keep = modal::show(ctx, "cerrar", "¿Cerrar Candela?", 440.0, |ui| {
-            ui.label("Los focos dejan de recibir señal. Según el aparato, se quedan como están o se apagan.");
+            ui.label("Los focos dejan de recibir señal. Según el equipo, se quedan como están o se apagan.");
             ui.add_space(8.0);
             ui.horizontal(|ui| {
                 shut = widgets::main_button(ui, "Cerrar").clicked();

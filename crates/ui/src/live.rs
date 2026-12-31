@@ -44,7 +44,7 @@ pub fn page(app: &mut App, ui: &mut Ui) {
 
 fn first_steps(app: &mut App, ui: &mut Ui, show: &Show) {
     let (title, text, button, page) = if show.fixtures.is_empty() {
-        ("Todavía no hay focos", "Lo primero es decir qué aparatos hay y en qué canal está cada uno.", "Ir a Patch", Page::Patch)
+        ("Todavía no hay focos", "Lo primero es decir qué equipos hay y en qué canal está cada uno.", "Ir a Patch", Page::Patch)
     } else {
         ("Todavía no hay escenas", "En «Programar» se eligen focos, se les da luz y color, y se guarda.", "Ir a Programar", Page::Program)
     };

@@ -9,8 +9,8 @@ use crate::profile::{Attr, CLOSED, Cap, Channel, OPEN, Profile};
 /// Un perfil por modo, y los modos que no se han podido leer.
 pub fn read(text: &str, maker: &str) -> Result<(Vec<Profile>, Vec<String>)> {
     let v = unfold(serde_json::from_str(text).context("no es un fichero JSON")?);
-    let model = v["name"].as_str().context("no es un aparato de la Open Fixture Library")?;
-    let modes = v["modes"].as_array().context("no es un aparato de la Open Fixture Library: no tiene modos")?;
+    let model = v["name"].as_str().context("no es un equipo de la Open Fixture Library")?;
+    let modes = v["modes"].as_array().context("no es un equipo de la Open Fixture Library: no tiene modos")?;
     // La marca es la carpeta en la que está: dentro no la dice, salvo en las descargas.
     let maker = v["manufacturer"]["name"].as_str().or(v["manufacturerKey"].as_str()).unwrap_or(maker);
     let (mut good, mut bad) = (Vec::new(), Vec::new());

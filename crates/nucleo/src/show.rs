@@ -356,10 +356,10 @@ impl Show {
         }
         for f in &self.fixtures {
             if let Some(p) = f.profile.problem() {
-                anyhow::bail!("el aparato «{}» está mal: {p}", f.name);
+                anyhow::bail!("el equipo «{}» está mal: {p}", f.name);
             }
             if !(1..=512).contains(&f.address) || f.universe == 0 {
-                anyhow::bail!("el aparato «{}» tiene una dirección que no existe", f.name);
+                anyhow::bail!("el equipo «{}» tiene una dirección que no existe", f.name);
             }
         }
         Ok(())

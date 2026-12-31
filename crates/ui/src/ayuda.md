@@ -2,7 +2,7 @@
 
 ## De los focos a la primera escena
 
-1. En **Patch**, «Añadir aparatos…»: qué focos son, cuántos y la dirección que tienen puesta en su menú.
+1. En **Patch**, «Añadir equipo…»: qué focos son, cuántos y la dirección que tienen puesta en su menú.
 2. En **Salidas**, por dónde va la señal: un nodo de la red o un cable USB. Se añade apagada; se revisa y se enciende.
 3. En **Programar**, se eligen focos, se les da luz y color, y «Guardar escena nueva…». Queda en la **Biblioteca**.
 4. En **Directo**, cada escena es un botón.
@@ -63,7 +63,7 @@ Lo que se toca aquí **manda sobre las escenas** hasta que se suelta, y se ve en
 
 - Un foco sin tocar está en blanco: basta subir la intensidad.
 - En «Posición» se mueven todos a la vez y conservan la forma. «Fan» los abre o los cruza.
-- Los gobos, colores de rueda y demás tramos salen con su nombre si el aparato se importó de un fichero.
+- Los gobos, colores de rueda y demás tramos salen con su nombre si el equipo se importó de un fichero.
 
 ## Efectos
 
@@ -165,9 +165,9 @@ Cada uno lleva sus focos, escenas, cuelist y salidas.
 
 Al abrir otro con cambios sin guardar, se pregunta qué hacer con ellos.
 
-## Llevarlo a otro equipo
+## Llevarlo a otro ordenador
 
-«Exportar…» lo guarda en un fichero, e «Importar…» lo abre en el otro equipo, con las salidas apagadas hasta que se revisen.
+«Exportar…» lo guarda en un fichero, e «Importar…» lo abre en el otro ordenador, con las salidas apagadas hasta que se revisen.
 
 Los ficheros están en esta carpeta:
 

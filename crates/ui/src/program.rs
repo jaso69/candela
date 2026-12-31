@@ -39,7 +39,7 @@ impl Editor {
 pub fn page(app: &mut App, ui: &mut Ui) {
     let show = app.view.show.clone();
     if show.fixtures.is_empty() {
-        empty(ui, "No hay focos que programar", "Primero hay que decir qué aparatos hay.");
+        empty(ui, "No hay focos que programar", "Primero hay que decir qué equipos hay.");
         ui.vertical_centered(|ui| {
             if widgets::main_button(ui, "Ir a Patch").clicked() {
                 app.go(Page::Patch);

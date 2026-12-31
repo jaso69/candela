@@ -167,7 +167,7 @@ pub fn page(app: &mut App, ui: &mut Ui) {
                 }
             });
         });
-        widgets::card(ui, "Llevarlo a otro equipo", |ui| {
+        widgets::card(ui, "Llevarlo a otro ordenador", |ui| {
             ui.horizontal(|ui| {
                 if ui.add(egui::Button::new("Exportar…").min_size(size)).on_hover_text("El que está abierto, a un fichero").clicked() {
                     app.choose(Wanted::SaveShow, ui.ctx());

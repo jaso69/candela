@@ -18,7 +18,7 @@ pub fn read(text: &str) -> Result<Vec<Profile>> {
     let text = |name: &str| child(root, name).and_then(|n| n.text()).map(str::trim).unwrap_or_default();
     let (maker, model) = (text("Manufacturer"), text("Model"));
     if root.tag_name().name() != "FixtureDefinition" || model.is_empty() {
-        bail!("no es un aparato de QLC+");
+        bail!("no es un equipo de QLC+");
     }
     let smoke = matches!(text("Type"), "Smoke" | "Hazer");
     let all: HashMap<&str, Read> = children(root, "Channel").filter_map(|c| Some((c.attribute("Name")?, channel(c, smoke)))).collect();
