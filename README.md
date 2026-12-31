@@ -3,9 +3,6 @@
 Mesa de luces DMX para Linux: escenas, cuelist, efectos y cabezas móviles, por la red (Art-Net y sACN) o
 por interfaces USB. Hermana de PixelSwitch 4K, PatchRed y RPG-Wall.
 
-> **Sin probar con focos reales.** Hasta ahora solo ha funcionado contra el nodo simulado y contra puertos
-> serie de mentira. La primera vez, fuera de un acto.
-
 ## Instalar
 
 ```sh
