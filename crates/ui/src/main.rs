@@ -5,6 +5,7 @@ mod channels;
 mod header;
 mod help;
 mod keeper;
+mod library;
 mod live;
 mod modal;
 mod outputs;
@@ -44,6 +45,7 @@ struct Cli {
 enum Page {
     Live,
     Program,
+    Library,
     Patch,
     Channels,
     Outputs,
@@ -53,9 +55,10 @@ enum Page {
 }
 
 /// Los apartados de la ayuda se llaman igual.
-const PAGES: [(&str, Page); 8] = [
+const PAGES: [(&str, Page); 9] = [
     ("Directo", Page::Live),
     ("Programar", Page::Program),
+    ("Biblioteca", Page::Library),
     ("Patch", Page::Patch),
     ("Canales", Page::Channels),
     ("Salidas", Page::Outputs),
@@ -133,6 +136,7 @@ pub struct App {
     channels: channels::Editor,
     outputs: outputs::Editor,
     surface: surface::Surface,
+    library: library::Editor,
     shows: shows::Editor,
     help: help::Reader,
     closing: bool,
@@ -188,6 +192,7 @@ impl App {
             patch: Default::default(),
             channels: Default::default(),
             outputs: Default::default(),
+            library: Default::default(),
             shows: Default::default(),
             help: Default::default(),
             closing: false,
@@ -224,13 +229,13 @@ impl App {
     /// El diálogo de ficheros del escritorio, en otro hilo: la ventana no se queda esperando.
     fn choose(&self, wanted: Wanted, ctx: &egui::Context) {
         let (tx, ctx) = (self.files.0.clone(), ctx.clone());
-        let name = format!("{}.json", self.keeper.name());
+        let name = format!("{}.json", self.keeper.title());
         std::thread::spawn(move || {
             let dialog = rfd::FileDialog::new().add_filter("JSON", &["json"]);
             let path = match wanted {
                 Wanted::Profile => dialog.set_title("Aparato de la Open Fixture Library").pick_file(),
-                Wanted::OpenShow => dialog.set_title("Traer un espectáculo").pick_file(),
-                Wanted::SaveShow => dialog.set_title("Llevarse una copia").set_file_name(name).save_file(),
+                Wanted::OpenShow => dialog.set_title("Importar un espectáculo").pick_file(),
+                Wanted::SaveShow => dialog.set_title("Exportar el espectáculo").set_file_name(name).save_file(),
             };
             if let Some(p) = path {
                 let _ = tx.send((wanted, p));
@@ -253,7 +258,7 @@ impl App {
         while let Ok((wanted, path)) = self.files.1.try_recv() {
             match wanted {
                 Wanted::Profile => patch::import(self, &path),
-                Wanted::OpenShow => shows::import(self, &path),
+                Wanted::OpenShow => shows::leave(self, shows::Next::Import(path)),
                 Wanted::SaveShow => {
                     let r = candela_nucleo::store::write(&path, &*self.view.show);
                     if self.told("No se ha guardado la copia", r).is_some() {
@@ -274,6 +279,11 @@ impl App {
         } else if pressed(Modifiers::COMMAND, Key::Z) {
             self.motor.undo();
         }
+        if pressed(Modifiers::COMMAND | Modifiers::SHIFT, Key::S) {
+            shows::save_as(self);
+        } else if pressed(Modifiers::COMMAND, Key::S) {
+            shows::save(self);
+        }
         if pressed(Modifiers::NONE, Key::F1) {
             self.go(if self.page == Page::Help { self.before } else { Page::Help });
         }
@@ -286,7 +296,7 @@ impl App {
                     self.motor.live(|l, s| l.back(s));
                 }
                 let digits = [Key::Num1, Key::Num2, Key::Num3, Key::Num4, Key::Num5, Key::Num6, Key::Num7, Key::Num8, Key::Num9];
-                for (scene, key) in self.view.show.scenes.iter().zip(digits) {
+                for (scene, key) in self.view.show.desk().zip(digits) {
                     if pressed(Modifiers::NONE, key) {
                         self.motor.live(|l, s| l.press(s, scene.id));
                     }
@@ -346,6 +356,7 @@ impl App {
             match self.page {
                 Page::Live => live::page(self, ui),
                 Page::Program => program::page(self, ui),
+                Page::Library => library::page(self, ui),
                 Page::Patch => patch::page(self, ui),
                 Page::Channels => channels::page(self, ui),
                 Page::Outputs => outputs::page(self, ui),
@@ -354,13 +365,15 @@ impl App {
                 Page::Help => self.help.page(ui),
             }
         });
+        library::dialogs(self, &ctx);
+        shows::dialogs(self, &ctx);
         self.close(&ctx);
     }
 
     /// Para ver la interfaz sin sentarse delante: CANDELA_CAPTURA=fichero.ppm CANDELA_PAGINA=n.
     #[cfg(debug_assertions)]
     fn capture(&mut self, ctx: &egui::Context) {
-        let Some((path, since)) = &self.shot else { return };
+        let Some((path, since)) = self.shot.clone() else { return };
         let since = since.elapsed();
         if since < Duration::from_millis(400) {
             let n = std::env::var("CANDELA_PAGINA").ok().and_then(|p| p.parse::<usize>().ok()).unwrap_or(0);
@@ -381,13 +394,14 @@ impl App {
                 Ok("guardar") => self.program.ask_save(&show),
                 Ok("retocar") if self.now.editing.is_none() => self.motor.live(|l, s| l.base().into_iter().for_each(|b| l.edit(s, b))),
                 Ok("retocar") => {}
+                Ok("cargar") => self.library.picking = Some(library::Pick::Program),
+                Ok("guardar-como") => shows::save_as(self),
                 Ok("escena") => self.live.scene = show.scenes.first().map(|s| s.id),
                 Ok("aparato") => self.patch.writing = candela_nucleo::profile::generic().pop(),
                 _ => {}
             }
         }
         if since > Duration::from_millis(2500) {
-            let path = path.clone();
             self.shot = None;
             let done = egui::ScreenshotCallback::new(move |image| {
                 let mut out = format!("P6 {} {} 255\n", image.width(), image.height()).into_bytes();

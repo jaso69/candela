@@ -21,7 +21,7 @@ fn rows(show: &Show) -> Vec<(&'static str, Vec<(Action, String)>)> {
             ],
         ),
         ("Faders de los grupos", show.groups.iter().enumerate().map(|(i, g)| (Action::Group(i), format!("{}. {}", i + 1, g.name))).collect()),
-        ("Escenas", show.scenes.iter().enumerate().map(|(i, s)| (Action::Scene(i), format!("{}. {}", i + 1, s.name))).collect()),
+        ("Escenas de Directo", show.desk().enumerate().map(|(i, s)| (Action::Scene(i), format!("{}. {}", i + 1, s.name))).collect()),
     ]
 }
 

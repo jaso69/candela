@@ -7,7 +7,7 @@ use candela_nucleo::{Attr, Effect, Fixture, Group, Id, Kind, Scene, Show};
 use eframe::egui::{self, Color32, FontId, Rect, RichText, ScrollArea, TextEdit, Ui, Vec2};
 
 use crate::stage::{self, Stage};
-use crate::{App, Page, empty, live, modal, theme, widgets};
+use crate::{App, Page, empty, library, live, modal, theme, widgets};
 
 #[derive(Default)]
 pub struct Editor {
@@ -23,6 +23,7 @@ struct Draft {
     color: [u8; 3],
     fade: f32,
     add: bool,
+    desk: bool,
 }
 
 const SIDE: f32 = 400.0;
@@ -31,7 +32,7 @@ const GAP: f32 = 10.0;
 impl Editor {
     pub fn ask_save(&mut self, show: &Show) {
         let n = show.scenes.len();
-        self.save = Some(Draft { name: String::new(), color: live::COLORS[n % live::COLORS.len()], fade: 2.0, add: false });
+        self.save = Some(Draft { name: String::new(), color: live::COLORS[n % live::COLORS.len()], fade: 2.0, add: false, desk: true });
     }
 }
 
@@ -107,6 +108,10 @@ fn footer(app: &mut App, ui: &mut Ui, show: &Show) {
         let touched = !app.now.manual.is_empty();
         let size = Vec2::new(90.0, 44.0);
         let editing = app.now.editing.and_then(|id| show.scene(id));
+        let load = egui::Button::new("Cargar escena…").min_size(size);
+        if ui.add_enabled(!show.scenes.is_empty(), load).on_hover_text("Trae una de la biblioteca para retocarla").clicked() {
+            app.library.picking = Some(library::Pick::Program);
+        }
         if let Some(s) = editing {
             let text = RichText::new(format!("Guardar en «{}»", s.name)).strong().color(Color32::WHITE);
             if ui.add(egui::Button::new(text).fill(theme::GREEN).min_size(size)).clicked() {
@@ -121,7 +126,7 @@ fn footer(app: &mut App, ui: &mut Ui, show: &Show) {
                 app.say(format!("Guardada «{name}»"), false);
             }
         }
-        let new = egui::Button::new(RichText::new(if editing.is_some() { "Escena nueva…" } else { "Guardar escena nueva…" }).color(Color32::WHITE)).fill(if editing.is_some() { theme::KEY } else { theme::BLUE }).min_size(size);
+        let new = egui::Button::new(RichText::new(if editing.is_some() { "Guardar como nueva…" } else { "Guardar escena nueva…" }).color(Color32::WHITE)).fill(if editing.is_some() { theme::KEY } else { theme::BLUE }).min_size(size);
         if ui.add_enabled(touched || app.now.any, new).clicked() {
             app.program.ask_save(show);
         }
@@ -467,6 +472,8 @@ fn save(app: &mut App, ctx: &egui::Context, show: &Show) {
         ui.add_enabled_ui(!app.now.manual.is_empty(), |ui| {
             ui.radio_value(&mut d.add, true, "Solo lo que he tocado, para sumarlo a otras escenas");
         });
+        ui.add_space(4.0);
+        ui.checkbox(&mut d.desk, "Ponerla también en Directo");
         ui.add_space(8.0);
         let ok = !d.name.trim().is_empty();
         ui.horizontal(|ui| {
@@ -480,8 +487,8 @@ fn save(app: &mut App, ctx: &egui::Context, show: &Show) {
         let look = if d.add { app.now.manual.clone() } else { app.motor.live(|l, s| l.merged(s)) };
         let id = show.next_id();
         let name = d.name.trim().to_owned();
-        app.say(format!("Guardada «{name}»"), false);
-        app.motor.edit("guardar escena", |s| s.scenes.push(Scene { id, name, color: d.color, fade: d.fade, add: d.add, look }));
+        app.say(format!("«{name}» está en la biblioteca"), false);
+        app.motor.edit("guardar escena", |s| s.scenes.push(Scene { id, name, color: d.color, fade: d.fade, add: d.add, desk: d.desk, look }));
         app.motor.live(|l, s| l.settle(s, id));
     } else if keep {
         app.program.save = Some(d);

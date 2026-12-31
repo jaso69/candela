@@ -186,7 +186,15 @@ pub struct Scene {
     pub fade: f32,
     /// Se pone encima de lo que haya, en vez de sustituirlo.
     pub add: bool,
+    /// Tiene botón en Directo. Si no, solo está en la biblioteca.
+    #[serde(default = "yes")]
+    pub desk: bool,
     pub look: Look,
+}
+
+/// Los ficheros de antes de la biblioteca: todas estaban en Directo.
+fn yes() -> bool {
+    true
 }
 
 #[derive(Serialize, Deserialize, Clone, PartialEq, Debug)]
@@ -249,6 +257,21 @@ impl Show {
 
     pub fn scene(&self, id: Id) -> Option<&Scene> {
         self.scenes.iter().find(|s| s.id == id)
+    }
+
+    /// Las de Directo, en su orden.
+    pub fn desk(&self) -> impl Iterator<Item = &Scene> {
+        self.scenes.iter().filter(|s| s.desk)
+    }
+
+    /// La pone en Directo, al final, o la quita de ahí. En la biblioteca sigue.
+    pub fn set_desk(&mut self, id: Id, on: bool) {
+        let Some(i) = self.scenes.iter().position(|s| s.id == id && s.desk != on) else { return };
+        self.scenes[i].desk = on;
+        if on {
+            let s = self.scenes.remove(i);
+            self.scenes.push(s);
+        }
     }
 
     pub fn next_id(&self) -> Id {
@@ -320,6 +343,7 @@ impl Show {
         }
     }
 
+    /// De la biblioteca, y con ella sus cues.
     pub fn remove_scene(&mut self, id: Id) {
         self.scenes.retain(|s| s.id != id);
         self.cues.retain(|c| c.scene != id);
@@ -400,7 +424,7 @@ pub fn demo() -> Show {
     ];
     for (name, color, fade, add, look) in scenes {
         let id = s.next_id();
-        s.scenes.push(Scene { id, name: name.into(), color, fade, add, look });
+        s.scenes.push(Scene { id, name: name.into(), color, fade, add, desk: true, look });
     }
     let notes = ["Puertas", "Al subir el ponente", "Entrega", "Cierre"];
     s.cues = s.scenes.iter().take(4).zip(notes).map(|(s, n)| Cue { scene: s.id, fade: None, follow: None, note: n.into() }).collect();
@@ -431,6 +455,22 @@ mod tests {
         let s = demo();
         let text = serde_json::to_string(&s).unwrap();
         assert_eq!(serde_json::from_str::<Show>(&text).unwrap(), s);
+    }
+
+    #[test]
+    fn library() {
+        let mut s = demo();
+        let (first, cues) = (s.scenes[0].id, s.cues.clone());
+        s.set_desk(first, false);
+        assert!(s.scene(first).is_some() && s.desk().all(|s| s.id != first) && s.cues == cues);
+        s.set_desk(first, true);
+        assert_eq!(s.desk().last().unwrap().id, first);
+        // Los ficheros de la 0.1.0 no dicen nada de Directo.
+        let mut old = serde_json::to_value(&s).unwrap();
+        for scene in old["scenes"].as_array_mut().unwrap() {
+            scene.as_object_mut().unwrap().remove("desk").unwrap();
+        }
+        assert_eq!(serde_json::from_value::<Show>(old).unwrap(), s);
     }
 
     #[test]

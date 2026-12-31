@@ -17,6 +17,14 @@ pub struct Last {
     pub live: Option<Saved>,
 }
 
+/// Lo que hay sin guardar, por si se cierra o se va la luz.
+#[derive(Serialize, Deserialize)]
+pub struct Draft {
+    /// De qué espectáculo es. Vacío: de uno que aún no tiene nombre.
+    pub name: String,
+    pub show: Show,
+}
+
 #[derive(Clone)]
 pub struct Store {
     folder: PathBuf,
@@ -24,6 +32,7 @@ pub struct Store {
 
 const SHOWS: &str = "espectaculos";
 const PROFILES: &str = "aparatos";
+const DRAFT: &str = "sin-guardar.json";
 
 fn valid(name: &str) -> Result<()> {
     if name.trim().is_empty() || name.starts_with('.') || name.contains(['/', '\0']) || name.len() > 100 {
@@ -90,6 +99,35 @@ impl Store {
     pub fn delete(&self, name: &str) -> Result<()> {
         valid(name)?;
         Ok(std::fs::remove_file(self.show_path(name))?)
+    }
+
+    pub fn rename(&self, old: &str, new: &str) -> Result<()> {
+        valid(old)?;
+        valid(new)?;
+        if self.show_path(new).exists() {
+            bail!("ya hay otro que se llama así");
+        }
+        Ok(std::fs::rename(self.show_path(old), self.show_path(new))?)
+    }
+
+    pub fn draft(&self) -> Result<Option<Draft>> {
+        let path = self.folder.join(DRAFT);
+        if !path.exists() {
+            return Ok(None);
+        }
+        let draft: Draft = read(&path)?;
+        draft.show.check()?;
+        Ok(Some(draft))
+    }
+
+    /// None: no hay nada sin guardar.
+    pub fn save_draft(&self, draft: Option<&Draft>) -> Result<()> {
+        let path = self.folder.join(DRAFT);
+        match draft {
+            Some(d) => write(&path, d),
+            None if path.exists() => Ok(std::fs::remove_file(path)?),
+            None => Ok(()),
+        }
     }
 
     /// Un nombre que no esté cogido.

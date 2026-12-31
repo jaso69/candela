@@ -690,7 +690,7 @@ mod tests {
         let id = s.next_id();
         let mut look = Look::default();
         values.iter().for_each(|(f, c, v)| look.set(*f, *c, *v));
-        s.scenes.push(Scene { id, name: String::new(), color: [0; 3], fade, add, look });
+        s.scenes.push(Scene { id, name: String::new(), color: [0; 3], fade, add, desk: true, look });
         id
     }
 

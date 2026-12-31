@@ -75,7 +75,7 @@ impl Action {
     }
 
     fn scene(self, show: &Show) -> Option<Id> {
-        if let Action::Scene(n) = self { show.scenes.get(n).map(|s| s.id) } else { None }
+        if let Action::Scene(n) = self { show.desk().nth(n).map(|s| s.id) } else { None }
     }
 
     /// Dónde está el fader en la mesa.

@@ -7,7 +7,7 @@ use candela_nucleo::live::{Seen, preview};
 use candela_nucleo::{Cue, Id, Scene, Show};
 use eframe::egui::{self, Align2, Color32, FontId, Pos2, Rect, RichText, ScrollArea, Sense, Stroke, StrokeKind, TextEdit, Ui, Vec2};
 
-use crate::{App, Page, empty, modal, theme, widgets};
+use crate::{App, Page, empty, library, modal, theme, widgets};
 
 #[derive(Default)]
 pub struct Editor {
@@ -57,22 +57,32 @@ fn first_steps(app: &mut App, ui: &mut Ui, show: &Show) {
 }
 
 fn scenes(app: &mut App, ui: &mut Ui, show: &Arc<Show>) {
-    if app.live.previews.as_ref().is_none_or(|p| !Arc::ptr_eq(&p.0, show)) {
-        app.live.previews = Some((show.clone(), show.scenes.iter().map(|s| (s.id, preview(show, &s.look))).collect()));
-    }
+    refresh(app, show);
+    let desk: Vec<&Scene> = show.desk().collect();
     // Si sobra sitio, el plano en vivo.
     let full = ui.available_height();
     let columns = ((ui.available_width() - 6.0 + GAP) / (210.0 + GAP)).floor().max(1.0);
-    let rows = (show.scenes.len() as f32 / columns).ceil() * (116.0 + GAP);
+    let rows = ((desk.len() + 1) as f32 / columns).ceil() * (116.0 + GAP);
     let plan = Some(full - rows.min(full * 0.55) - 8.0).filter(|h| *h >= 170.0);
     ScrollArea::vertical().id_salt("escenas").auto_shrink(false).max_height(plan.map_or(full, |p| full - p - 8.0)).show(ui, |ui| {
         let width = ui.available_width() - 6.0;
         let size = Vec2::new((width + GAP) / columns - GAP, 116.0);
-        for (row, some) in show.scenes.chunks(columns as usize).enumerate() {
+        // La última casilla es la de añadir.
+        let cells: Vec<Option<&Scene>> = desk.iter().copied().map(Some).chain([None]).collect();
+        for (row, some) in cells.chunks(columns as usize).enumerate() {
             ui.horizontal(|ui| {
                 ui.spacing_mut().item_spacing.x = GAP;
                 for (i, s) in some.iter().enumerate() {
-                    card(app, ui, size, s, row * columns as usize + i);
+                    match s {
+                        Some(s) => card(app, ui, size, s, row * columns as usize + i),
+                        None => {
+                            let text = RichText::new("+ Añadir escena").size(16.0).color(theme::MUTED);
+                            let add = egui::Button::new(text).fill(theme::BG).stroke(Stroke::new(1.0, theme::LINE)).corner_radius(9);
+                            if ui.add_sized(size, add).on_hover_text("De la biblioteca").clicked() {
+                                app.library.picking = Some(library::Pick::Live);
+                            }
+                        }
+                    }
                 }
             });
             ui.add_space(GAP - ui.spacing().item_spacing.y);
@@ -81,6 +91,24 @@ fn scenes(app: &mut App, ui: &mut Ui, show: &Arc<Show>) {
     if plan.is_some() {
         let size = ui.available_size();
         crate::stage::show(app, ui, size, false);
+    }
+}
+
+/// Cómo se ve cada escena se calcula una vez por cambio.
+pub fn refresh(app: &mut App, show: &Arc<Show>) {
+    if app.live.previews.as_ref().is_none_or(|p| !Arc::ptr_eq(&p.0, show)) {
+        app.live.previews = Some((show.clone(), show.scenes.iter().map(|s| (s.id, preview(show, &s.look))).collect()));
+    }
+}
+
+/// Los focos que lleva la escena, con su color.
+pub fn strip(app: &App, painter: &egui::Painter, strip: Rect, id: Id) {
+    let Some(seen) = app.live.previews.as_ref().and_then(|p| p.1.get(&id)) else { return };
+    let lit: Vec<&Seen> = seen.iter().filter(|s| s.level > 0.01).collect();
+    let step = (strip.width() / lit.len().max(1) as f32).min(16.0);
+    for (i, s) in lit.iter().enumerate() {
+        let one = Rect::from_min_size(strip.min + Vec2::new(i as f32 * step, 0.0), Vec2::new((step - 2.0).max(1.0), strip.height()));
+        painter.rect_filled(one, 2.0, widgets::rgb(s.color.map(|c| c * (0.25 + 0.75 * s.level))));
     }
 }
 
@@ -109,16 +137,7 @@ fn card(app: &mut App, ui: &mut Ui, size: Vec2, s: &Scene, n: usize) {
     };
     painter.text(rect.left_bottom() + Vec2::new(26.0, -42.0), Align2::LEFT_CENTER, below, FontId::proportional(12.0), if on { theme::TEXT } else { theme::MUTED });
 
-    // Los focos que lleva, con su color.
-    if let Some(seen) = app.live.previews.as_ref().and_then(|p| p.1.get(&s.id)) {
-        let lit: Vec<&Seen> = seen.iter().filter(|s| s.level > 0.01).collect();
-        let strip = Rect::from_min_max(Pos2::new(rect.left() + 12.0, rect.bottom() - 24.0), Pos2::new(rect.right() - 12.0, rect.bottom() - 12.0));
-        let step = (strip.width() / lit.len().max(1) as f32).min(16.0);
-        for (i, s) in lit.iter().enumerate() {
-            let one = Rect::from_min_size(strip.min + Vec2::new(i as f32 * step, 0.0), Vec2::new((step - 2.0).max(1.0), 12.0));
-            painter.rect_filled(one, 2.0, widgets::rgb(s.color.map(|c| c * (0.25 + 0.75 * s.level))));
-        }
-    }
+    strip(app, &painter, Rect::from_min_max(Pos2::new(rect.left() + 12.0, rect.bottom() - 24.0), Pos2::new(rect.right() - 12.0, rect.bottom() - 12.0)), s.id);
     if app.now.base == Some(s.id) && app.now.progress < 1.0 {
         let done = Rect::from_min_size(rect.left_bottom() - Vec2::new(-4.0, 6.0), Vec2::new((rect.width() - 8.0) * app.now.progress, 3.0));
         painter.rect_filled(done, 1.5, Color32::WHITE);
@@ -264,9 +283,12 @@ pub fn pick_color(ui: &mut Ui, color: &mut [u8; 3]) -> bool {
     before != *color
 }
 
-fn scene_settings(app: &mut App, ctx: &egui::Context, show: &Show) {
+/// Aquí no se elimina: eso, en la biblioteca.
+pub fn scene_settings(app: &mut App, ctx: &egui::Context, show: &Show) {
     let Some((n, scene)) = app.live.scene.and_then(|id| show.scenes.iter().enumerate().find(|s| s.1.id == id)) else { return };
     let id = scene.id;
+    let desk: Vec<usize> = (0..show.scenes.len()).filter(|i| show.scenes[*i].desk).collect();
+    let place = desk.iter().position(|i| *i == n);
     let mut s = scene.clone();
     let keep = modal::show(ctx, "escena", "Escena", 480.0, |ui| {
         let mut keep = true;
@@ -281,9 +303,7 @@ fn scene_settings(app: &mut App, ctx: &egui::Context, show: &Show) {
         ui.add_space(8.0);
         ui.horizontal(|ui| {
             if widgets::main_button(ui, "Retocar en Programar").clicked() {
-                app.motor.live(|l, show| l.edit(show, id));
-                app.selection.clear();
-                app.go(Page::Program);
+                library::load(app, id);
                 keep = false;
             }
             if ui.button("Duplicar").clicked() {
@@ -293,7 +313,8 @@ fn scene_settings(app: &mut App, ctx: &egui::Context, show: &Show) {
                 });
                 keep = false;
             }
-            for (text, to) in [("Antes", n.checked_sub(1)), ("Después", Some(n + 1).filter(|t| *t < show.scenes.len()))] {
+            let near = |by: isize| place.and_then(|p| desk.get(p.checked_add_signed(by)?).copied());
+            for (text, to) in [("Antes", near(-1)), ("Después", near(1))] {
                 if ui.add_enabled(to.is_some(), egui::Button::new(text)).clicked()
                     && let Some(to) = to
                 {
@@ -305,8 +326,9 @@ fn scene_settings(app: &mut App, ctx: &egui::Context, show: &Show) {
         ui.horizontal(|ui| {
             keep &= !ui.button("Hecho").clicked();
             ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                if widgets::delete(ui, ("escena", id), "Eliminar escena") {
-                    app.motor.edit("eliminar escena", |show| show.remove_scene(id));
+                let (text, why) = if scene.desk { ("Quitar de Directo", "Sigue en la biblioteca") } else { ("Poner en Directo", "Al final de las que hay") };
+                if ui.button(text).on_hover_text(why).clicked() {
+                    library::set_desk(app, id, !scene.desk);
                     keep = false;
                 }
             });

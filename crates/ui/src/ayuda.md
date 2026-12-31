@@ -4,14 +4,17 @@
 
 1. En **Patch**, «Añadir aparatos…»: qué focos son, cuántos y la dirección que tienen puesta en su menú.
 2. En **Salidas**, por dónde va la señal: un nodo de la red o un cable USB. Se añade apagada; se revisa y se enciende.
-3. En **Programar**, se eligen focos, se les da luz y color, y «Guardar escena nueva…».
+3. En **Programar**, se eligen focos, se les da luz y color, y «Guardar escena nueva…». Queda en la **Biblioteca**.
 4. En **Directo**, cada escena es un botón.
+5. **Control+S** guarda el espectáculo.
 
 Sin salidas también se puede programar todo: el plano enseña cómo quedaría.
 
-## Todo se guarda solo
+## Guardar
 
-No hay que guardar el espectáculo: lo que se cambia queda en el disco en un segundo. Al volver a abrir Candela, las escenas que había puestas entran de nuevo.
+**Control+S** guarda el espectáculo, y **Control+mayúsculas+S** lo guarda con otro nombre. El punto naranja en «Espectáculos» avisa de que hay cambios sin guardar.
+
+Si se cierra Candela o se va la luz sin haber guardado, no se pierde nada: al volver a abrirla los cambios siguen ahí, todavía sin guardar, y las escenas que había puestas entran de nuevo.
 
 Control+Z deshace los cambios de escenas, patch, cuelist y salidas.
 
@@ -26,7 +29,9 @@ En **Espectáculos**, «Demostración» abre un escenario con 24 focos y escenas
 Un clic en la tarjeta y entra con su fundido, sustituyendo a la que hubiera. Las nueve primeras, también con las teclas del 1 al 9.
 
 - Las que dicen **se suma** se ponen encima de la que hay, y con otro clic se quitan. Donde coinciden gana la más intensa.
-- Los tres puntos, o el botón derecho: nombre, color, tiempo, orden, retocarla o eliminarla.
+- Los tres puntos, o el botón derecho: nombre, color, tiempo, orden, retocarla o quitarla de Directo.
+- «Quitar de Directo» solo quita el botón: la escena sigue en la biblioteca y en la cuelist. Si es de las que se suman y está puesta, también se apaga.
+- «+ Añadir escena» trae una de la biblioteca.
 - Las muestras de abajo son los focos que lleva encendidos.
 - «Quitar escenas» lo funde todo a negro.
 
@@ -69,7 +74,20 @@ Van al ritmo del **tempo** de arriba: se pulsa ahí siguiendo la música. «Vuel
 - **Todo lo que se ve ahora:** una escena completa, que sustituye a la que haya.
 - **Solo lo que he tocado:** para sumarla a otras. Sirve para un destello, un color de fondo o un efecto.
 
-Para cambiar una que ya existe: sus tres puntos en «Directo» y «Retocar en Programar». Los cambios se ven en los focos mientras se hacen.
+Las dos quedan en la biblioteca y, si se deja marcado, también en Directo.
+
+## Cambiar una que ya existe
+
+«Cargar escena…» la trae de la biblioteca. Los cambios se ven en los focos mientras se hacen. Después, «Guardar en…» la sustituye, «Guardar como nueva…» deja la de antes y hace otra, y «Descartar» la deja como estaba.
+
+# Biblioteca
+
+## Todas las escenas
+
+Las del espectáculo, estén o no en Directo. Un clic en una la carga en Programar.
+
+- **En Directo** le pone o le quita el botón.
+- **Eliminar** la borra del todo, con los cues que la usan. Es el único sitio donde se eliminan. Control+Z la recupera mientras no se abra otro espectáculo ni se cierre Candela.
 
 # Patch
 
@@ -135,9 +153,17 @@ Un fader no actúa hasta que pasa por el nivel que hay en la mesa: así la luz n
 
 ## Uno para cada acto
 
-Cada uno lleva sus focos, escenas, cuelist y salidas. «Nuevo con estos focos» sirve para otro acto en la misma sala.
+Cada uno lleva sus focos, escenas, cuelist y salidas.
 
-«Llevarse una copia…» lo guarda en un fichero, y «Traer de un fichero…» lo abre en otro equipo, con las salidas apagadas hasta que se revisen.
+- **Guardar** y **Guardar como…**, como en cualquier programa.
+- **Volver a lo guardado** deshace todo lo cambiado desde la última vez que se guardó.
+- **Nuevo con estos focos** sirve para otro acto en la misma sala: lleva también la biblioteca de escenas, con Directo y la cuelist vacíos.
+
+Al abrir otro con cambios sin guardar, se pregunta qué hacer con ellos.
+
+## Llevarlo a otro equipo
+
+«Exportar…» lo guarda en un fichero, e «Importar…» lo abre en el otro equipo, con las salidas apagadas hasta que se revisen.
 
 Los ficheros están en esta carpeta:
 

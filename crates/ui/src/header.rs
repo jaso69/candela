@@ -56,6 +56,11 @@ fn icon(painter: &Painter, page: Page, center: Pos2, ink: Color32) {
             line(&[(10.0, 10.5), (10.0, 17.5)]);
             line(&[(14.0, 10.5), (17.5, 17.5)]);
         }
+        Page::Library => {
+            for (x, y) in [(2.5, 2.5), (11.0, 2.5), (2.5, 11.0), (11.0, 11.0)] {
+                block(x, y, x + 6.5, y + 6.5);
+            }
+        }
         Page::Patch => {
             for y in [3.0, 8.3, 13.6] {
                 block(2.0, y, 5.5, y + 3.4);
@@ -115,6 +120,7 @@ impl App {
     fn light(&self, page: Page) -> Option<(Color32, String)> {
         match page {
             Page::Program if !self.now.manual.is_empty() => Some((theme::WARN, "Hay algo puesto a mano".into())),
+            Page::Shows if self.keeper.dirty() => Some((theme::WARN, "Hay cambios sin guardar. Control+S los guarda".into())),
             Page::Channels if !self.now.raw.is_empty() => Some((theme::WARN, "Hay canales fijados a mano".into())),
             Page::Outputs => {
                 let bad = self.view.status.iter().find_map(|s| if let Status::Bad(e) = s { Some(e) } else { None });
