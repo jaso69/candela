@@ -2,8 +2,10 @@
 
 use std::collections::BTreeSet;
 
+use candela_nucleo::idioma::tr;
+use candela_nucleo::profile::shown;
 use candela_nucleo::show::Family;
-use candela_nucleo::{Attr, Effect, Fixture, Group, Id, Kind, Scene, Show};
+use candela_nucleo::{Attr, Effect, Fixture, Group, Id, Kind, Scene, Show, t};
 use eframe::egui::{self, Color32, FontId, Rect, RichText, ScrollArea, TextEdit, Ui, Vec2};
 
 use crate::stage::{self, Stage};
@@ -39,9 +41,9 @@ impl Editor {
 pub fn page(app: &mut App, ui: &mut Ui) {
     let show = app.view.show.clone();
     if show.fixtures.is_empty() {
-        empty(ui, "No hay focos que programar", "Primero hay que decir qué equipos hay.");
+        empty(ui, tr("No hay focos que programar", "No fixtures to program"), tr("Primero hay que decir qué equipos hay.", "First you have to say which fixtures there are."));
         ui.vertical_centered(|ui| {
-            if widgets::main_button(ui, "Ir a Patch").clicked() {
+            if widgets::main_button(ui, tr("Ir a Patch", "Go to Patch")).clicked() {
                 app.go(Page::Patch);
             }
         });
@@ -68,10 +70,10 @@ pub fn page(app: &mut App, ui: &mut Ui) {
 fn groups(app: &mut App, ui: &mut Ui, show: &Show) {
     ui.horizontal_wrapped(|ui| {
         let all: Vec<Id> = show.fixtures.iter().map(|f| f.id).collect();
-        if ui.button("Todos").clicked() {
+        if ui.button(tr("Todos", "All")).clicked() {
             app.selection = all;
         }
-        if ui.add_enabled(!app.selection.is_empty(), egui::Button::new("Ninguno")).clicked() {
+        if ui.add_enabled(!app.selection.is_empty(), egui::Button::new(tr("Ninguno", "None"))).clicked() {
             app.selection.clear();
         }
         ui.separator();
@@ -89,14 +91,14 @@ fn groups(app: &mut App, ui: &mut Ui, show: &Show) {
             if r.secondary_clicked() {
                 app.program.group = Some((Some(g.id), g.name.clone()));
             }
-            r.on_hover_text("Con el botón derecho, sus ajustes");
+            r.on_hover_text(tr("Con el botón derecho, sus ajustes", "Right-click for its settings"));
         }
-        if ui.add_enabled(!app.selection.is_empty(), egui::Button::new("Hacer grupo…")).clicked() {
+        if ui.add_enabled(!app.selection.is_empty(), egui::Button::new(tr("Hacer grupo…", "Make group…"))).clicked() {
             app.program.group = Some((None, String::new()));
         }
         ui.separator();
         let moving = app.program.stage.moving;
-        if ui.add(egui::Button::selectable(moving, "Colocar").frame_when_inactive(true)).on_hover_text("Arrastra los focos a su sitio en el plano").clicked() {
+        if ui.add(egui::Button::selectable(moving, tr("Colocar", "Arrange")).frame_when_inactive(true)).on_hover_text(tr("Arrastra los focos a su sitio en el plano", "Drag the fixtures into place on the plan")).clicked() {
             app.program.stage.moving = !moving;
         }
     });
@@ -108,12 +110,12 @@ fn footer(app: &mut App, ui: &mut Ui, show: &Show) {
         let touched = !app.now.manual.is_empty();
         let size = Vec2::new(90.0, 44.0);
         let editing = app.now.editing.and_then(|id| show.scene(id));
-        let load = egui::Button::new("Cargar escena…").min_size(size);
-        if ui.add_enabled(!show.scenes.is_empty(), load).on_hover_text("Trae una de la biblioteca para retocarla").clicked() {
+        let load = egui::Button::new(tr("Cargar escena…", "Load scene…")).min_size(size);
+        if ui.add_enabled(!show.scenes.is_empty(), load).on_hover_text(tr("Trae una de la biblioteca para retocarla", "Brings one from the library to edit it")).clicked() {
             app.library.picking = Some(library::Pick::Program);
         }
         if let Some(s) = editing {
-            let text = RichText::new(format!("Guardar en «{}»", s.name)).strong().color(Color32::WHITE);
+            let text = RichText::new(t!("Guardar en «{}»", "Save to “{}”", s.name)).strong().color(Color32::WHITE);
             if ui.add(egui::Button::new(text).fill(theme::GREEN).min_size(size)).clicked() {
                 let (id, name) = (s.id, s.name.clone());
                 let look = app.now.manual.clone();
@@ -123,14 +125,14 @@ fn footer(app: &mut App, ui: &mut Ui, show: &Show) {
                     }
                 });
                 app.motor.live(|l, show| l.settle(show, id));
-                app.say(format!("Guardada «{name}»"), false);
+                app.say(t!("Guardada «{name}»", "“{name}” saved"), false);
             }
         }
-        let new = egui::Button::new(RichText::new(if editing.is_some() { "Guardar como nueva…" } else { "Guardar escena nueva…" }).color(Color32::WHITE)).fill(if editing.is_some() { theme::KEY } else { theme::BLUE }).min_size(size);
+        let new = egui::Button::new(RichText::new(if editing.is_some() { tr("Guardar como nueva…", "Save as new…") } else { tr("Guardar escena nueva…", "Save new scene…") }).color(Color32::WHITE)).fill(if editing.is_some() { theme::KEY } else { theme::BLUE }).min_size(size);
         if ui.add_enabled(touched || app.now.any, new).clicked() {
             app.program.ask_save(show);
         }
-        if ui.add_enabled(touched, egui::Button::new(if editing.is_some() { "Descartar" } else { "Soltar lo manual" }).min_size(size)).clicked() {
+        if ui.add_enabled(touched, egui::Button::new(if editing.is_some() { tr("Descartar", "Discard") } else { tr("Soltar lo manual", "Release manual") }).min_size(size)).clicked() {
             let editing = app.now.editing;
             app.motor.live(|l, show| {
                 l.clear_manual(if editing.is_some() { 0.0 } else { candela_nucleo::live::RELEASE });
@@ -139,7 +141,7 @@ fn footer(app: &mut App, ui: &mut Ui, show: &Show) {
                 }
             });
         }
-        for (on, text, back) in [(app.view.undo, "Deshacer", true), (app.view.redo, "Rehacer", false)] {
+        for (on, text, back) in [(app.view.undo, tr("Deshacer", "Undo"), true), (app.view.redo, tr("Rehacer", "Redo"), false)] {
             if ui.add_enabled(on, egui::Button::new(text).min_size(Vec2::new(90.0, 44.0))).clicked() {
                 if back { app.motor.undo() } else { app.motor.redo() }
             }
@@ -172,19 +174,19 @@ fn controls(app: &mut App, ui: &mut Ui, show: &Show) {
     let picked = app.picked(show);
     let Some(first) = picked.first() else {
         widgets::card(ui, "", |ui| {
-            ui.label(RichText::new("Elige focos").size(18.0));
-            ui.label(RichText::new("Pulsa en ellos, rodéalos arrastrando o usa los grupos. El número de cada uno es el orden en que le llegan los efectos.").color(theme::MUTED));
+            ui.label(RichText::new(tr("Elige focos", "Select fixtures")).size(18.0));
+            ui.label(RichText::new(tr("Pulsa en ellos, rodéalos arrastrando o usa los grupos. El número de cada uno es el orden en que le llegan los efectos.", "Click on them, drag around them or use the groups. The number on each one is the order in which effects reach it.")).color(theme::MUTED));
         });
         return effects(app, ui, show, &[]);
     };
-    let title = if picked.len() == 1 { first.name.clone() } else { format!("{} focos", picked.len()) };
+    let title = if picked.len() == 1 { first.name.clone() } else { t!("{} focos", "{} fixtures", picked.len()) };
     ui.label(RichText::new(title).size(18.0).strong());
 
     let dimmed: Vec<&&Fixture> = picked.iter().filter(|f| f.profile.level().is_some()).collect();
     if let Some((f, l)) = dimmed.first().and_then(|f| Some((f, f.profile.level()?))) {
         widgets::card(ui, "", |ui| {
             let mut v = app.value(f, l);
-            let mut changed = widgets::bar(ui, "Intensidad", &mut v, theme::WARN, 46.0).changed();
+            let mut changed = widgets::bar(ui, tr("Intensidad", "Intensity"), &mut v, theme::WARN, 46.0).changed();
             ui.horizontal(|ui| {
                 let width = (ui.available_width() - 4.0 * ui.spacing().item_spacing.x) / 5.0;
                 for p in [0.0, 0.25, 0.5, 0.75, 1.0] {
@@ -256,7 +258,7 @@ fn color(app: &mut App, ui: &mut Ui, picked: &[&Fixture]) {
         let mix = |a: &Attr| matches!(a, Attr::Red | Attr::Green | Attr::Blue | Attr::Cyan | Attr::Magenta | Attr::Yellow);
         present.iter().filter(|a| !mix(a) || mixing.is_empty()).for_each(|a| single(app, ui, picked, *a));
         if !mixing.is_empty() {
-            egui::CollapsingHeader::new("Color a color").show(ui, |ui| present.iter().filter(|a| mix(a)).for_each(|a| single(app, ui, picked, *a)));
+            egui::CollapsingHeader::new(tr("Color a color", "Color by color")).show(ui, |ui| present.iter().filter(|a| mix(a)).for_each(|a| single(app, ui, picked, *a)));
         }
     });
 }
@@ -285,12 +287,12 @@ fn position(app: &mut App, ui: &mut Ui, picked: &[&Fixture]) {
     if moving.is_empty() {
         return;
     }
-    widgets::card(ui, "Posición", |ui| {
+    widgets::card(ui, tr("Posición", "Position"), |ui| {
         let all: Vec<[f32; 2]> = moving.iter().map(|(f, p, t)| [app.value(f, *p), app.value(f, *t)]).collect();
         let n = all.len() as f32;
         let middle = [all.iter().map(|a| a[0]).sum::<f32>() / n, all.iter().map(|a| a[1]).sum::<f32>() / n];
         let mut to = middle;
-        let moved = widgets::pad(ui, Vec2::new(ui.available_width(), 170.0), &mut to, &all).on_hover_text("Arrastra para apuntar; con mayúsculas, fino. Dos clics: al centro").changed();
+        let moved = widgets::pad(ui, Vec2::new(ui.available_width(), 170.0), &mut to, &all).on_hover_text(tr("Arrastra para apuntar; con mayúsculas, fino. Dos clics: al centro", "Drag to aim; with Shift, finer. Double-click: center")).changed();
         if moved {
             // Todos lo mismo: el abanico que tengan se conserva.
             app.motor.live(|l, _| {
@@ -303,7 +305,7 @@ fn position(app: &mut App, ui: &mut Ui, picked: &[&Fixture]) {
         if moving.len() > 1 {
             // De -1 a 1, con el centro en medio de la barra.
             let mut fan = app.program.fan / 2.0 + 0.5;
-            let r = widgets::bar_as(ui, "Fan", &mut fan, theme::ACCENT, 34.0, |v| widgets::percent(v * 2.0 - 1.0)).on_hover_text("Dos clics: todos a la vez");
+            let r = widgets::bar_as(ui, "Fan", &mut fan, theme::ACCENT, 34.0, |v| widgets::percent(v * 2.0 - 1.0)).on_hover_text(tr("Dos clics: todos a la vez", "Double-click: all together"));
             if r.double_clicked() {
                 fan = 0.5;
             }
@@ -336,16 +338,16 @@ fn rest(app: &mut App, ui: &mut Ui, picked: &[&Fixture]) {
     if rows.is_empty() {
         return;
     }
-    widgets::card(ui, "Haz y otros", |ui| {
+    widgets::card(ui, tr("Haz y otros", "Beam and others"), |ui| {
         for (f, i) in rows {
             let c = &f.profile.channels[i];
             let mut v = app.value(f, i);
-            let mut changed = widgets::bar(ui, &c.name, &mut v, theme::ACCENT, 34.0).changed();
+            let mut changed = widgets::bar(ui, &shown(&c.name), &mut v, theme::ACCENT, 34.0).changed();
             if !c.caps.is_empty() {
                 let dmx = (v * 255.0).round() as u8;
                 let now = c.caps.iter().find(|c| (c.from..=c.to).contains(&dmx));
                 ui.push_id(("tramos", i), |ui| {
-                    egui::ComboBox::from_id_salt("tramo").width(ui.available_width() - 12.0).selected_text(now.map_or("—", |c| &c.name)).show_ui(ui, |ui| {
+                    egui::ComboBox::from_id_salt("tramo").width(ui.available_width() - 12.0).selected_text(now.map_or("—".into(), |c| shown(&c.name))).show_ui(ui, |ui| {
                         for cap in &c.caps {
                             ui.horizontal(|ui| {
                                 if let Some([r, g, b]) = cap.color {
@@ -373,7 +375,7 @@ fn effects(app: &mut App, ui: &mut Ui, show: &Show, picked: &[&Fixture]) {
     if picked.is_empty() && app.now.manual.effects.is_empty() {
         return;
     }
-    widgets::card(ui, "Efectos", |ui| {
+    widgets::card(ui, tr("Efectos", "Effects"), |ui| {
         if !ids.is_empty() {
             let can = |k: &Kind| match k.family() {
                 Family::Level => picked.iter().any(|f| f.profile.level().is_some()),
@@ -419,7 +421,7 @@ fn effects(app: &mut App, ui: &mut Ui, show: &Show, picked: &[&Fixture]) {
 fn one_effect(ui: &mut Ui, e: &mut Effect, show: &Show) {
     let who = match e.fixtures.as_slice() {
         [one] => show.fixture(*one).map_or(String::new(), |f| f.name.clone()),
-        many => format!("{} focos", many.len()),
+        many => t!("{} focos", "{} fixtures", many.len()),
     };
     ui.horizontal(|ui| {
         ui.label(RichText::new(e.kind.name()).strong());
@@ -428,26 +430,26 @@ fn one_effect(ui: &mut Ui, e: &mut Effect, show: &Show) {
             ui.color_edit_button_rgb(&mut e.color);
         }
     });
-    widgets::bar(ui, "Tamaño", &mut e.size, theme::ACCENT, 32.0);
+    widgets::bar(ui, tr("Tamaño", "Size"), &mut e.size, theme::ACCENT, 32.0);
     ui.horizontal(|ui| {
-        ui.label("Vuelta");
+        ui.label(tr("Vuelta", "Cycle"));
         ui.spacing_mut().item_spacing.x = 4.0;
         for (beats, name) in [(0.25, "¼"), (0.5, "½"), (1.0, "1"), (2.0, "2"), (4.0, "4"), (8.0, "8"), (16.0, "16"), (32.0, "32")] {
-            if widgets::toggle(ui, e.beats == beats, name, [34.0, 30.0], theme::BLUE).on_hover_text("Golpes de tempo que dura").clicked() {
+            if widgets::toggle(ui, e.beats == beats, name, [34.0, 30.0], theme::BLUE).on_hover_text(tr("Golpes de tempo que dura", "How many beats it lasts")).clicked() {
                 e.beats = beats;
             }
         }
     });
     if e.fixtures.len() > 1 && e.kind != Kind::Sparkle {
         ui.horizontal(|ui| {
-            ui.label("Reparto");
+            ui.label(tr("Reparto", "Spread"));
             ui.spacing_mut().item_spacing.x = 4.0;
-            for (spread, name) in [(0.0, "A la vez"), (0.5, "Media"), (1.0, "Entera")] {
+            for (spread, name) in [(0.0, tr("A la vez", "Together")), (0.5, tr("Media", "Half")), (1.0, tr("Entera", "Full"))] {
                 if widgets::toggle(ui, e.spread.abs() == spread, name, [66.0, 30.0], theme::BLUE).clicked() {
                     e.spread = if e.spread < 0.0 { -spread } else { spread };
                 }
             }
-            if e.spread != 0.0 && widgets::toggle(ui, e.spread < 0.0, "Al revés", [66.0, 30.0], theme::BLUE).clicked() {
+            if e.spread != 0.0 && widgets::toggle(ui, e.spread < 0.0, tr("Al revés", "Reverse"), [66.0, 30.0], theme::BLUE).clicked() {
                 e.spread = -e.spread;
             }
         });
@@ -457,29 +459,29 @@ fn one_effect(ui: &mut Ui, e: &mut Effect, show: &Show) {
 fn save(app: &mut App, ctx: &egui::Context, show: &Show) {
     let Some(mut d) = app.program.save.take() else { return };
     let mut go = false;
-    let keep = modal::show(ctx, "guardar", "Guardar escena", 480.0, |ui| {
-        let r = ui.add(TextEdit::singleline(&mut d.name).hint_text("Nombre").desired_width(f32::INFINITY).font(FontId::proportional(18.0)));
+    let keep = modal::show(ctx, "guardar", tr("Guardar escena", "Save scene"), 480.0, |ui| {
+        let r = ui.add(TextEdit::singleline(&mut d.name).hint_text(tr("Nombre", "Name")).desired_width(f32::INFINITY).font(FontId::proportional(18.0)));
         if d.name.is_empty() && ui.memory(|m| m.focused().is_none()) {
             r.request_focus();
         }
         let enter = r.lost_focus() && ui.input(|i| i.key_pressed(egui::Key::Enter));
         live::pick_color(ui, &mut d.color);
         ui.horizontal(|ui| {
-            ui.label("Entra en");
+            ui.label(tr("Entra en", "Fades in over"));
             widgets::number(ui, &mut d.fade, 0.0..=600.0, " s");
         });
-        ui.radio_value(&mut d.add, false, "Todo lo que se ve ahora");
+        ui.radio_value(&mut d.add, false, tr("Todo lo que se ve ahora", "Everything you see now"));
         ui.add_enabled_ui(!app.now.manual.is_empty(), |ui| {
-            ui.radio_value(&mut d.add, true, "Solo lo que he tocado, para sumarlo a otras escenas");
+            ui.radio_value(&mut d.add, true, tr("Solo lo que he tocado, para sumarlo a otras escenas", "Only what I have touched, to add it to other scenes"));
         });
         ui.add_space(4.0);
-        ui.checkbox(&mut d.desk, "Ponerla también en Directo");
+        ui.checkbox(&mut d.desk, tr("Ponerla también en Directo", "Also add it to Live"));
         ui.add_space(8.0);
         let ok = !d.name.trim().is_empty();
         ui.horizontal(|ui| {
-            let press = ui.add_enabled_ui(ok, |ui| widgets::main_button(ui, "Guardar")).inner.clicked();
+            let press = ui.add_enabled_ui(ok, |ui| widgets::main_button(ui, tr("Guardar", "Save"))).inner.clicked();
             go = ok && (press || enter);
-            !ui.button("Cancelar").clicked()
+            !ui.button(tr("Cancelar", "Cancel")).clicked()
         })
         .inner
     });
@@ -487,7 +489,7 @@ fn save(app: &mut App, ctx: &egui::Context, show: &Show) {
         let look = if d.add { app.now.manual.clone() } else { app.motor.live(|l, s| l.merged(s)) };
         let id = show.next_id();
         let name = d.name.trim().to_owned();
-        app.say(format!("«{name}» está en la biblioteca"), false);
+        app.say(t!("«{name}» está en la biblioteca", "“{name}” is in the library"), false);
         app.motor.edit("guardar escena", |s| s.scenes.push(Scene { id, name, color: d.color, fade: d.fade, add: d.add, desk: d.desk, look }));
         app.motor.live(|l, s| l.settle(s, id));
     } else if keep {
@@ -498,8 +500,8 @@ fn save(app: &mut App, ctx: &egui::Context, show: &Show) {
 fn name_group(app: &mut App, ctx: &egui::Context, show: &Show) {
     let Some((id, mut name)) = app.program.group.take() else { return };
     let mut done = false;
-    let keep = modal::show(ctx, "grupo", if id.is_some() { "Grupo" } else { "Grupo nuevo" }, 420.0, |ui| {
-        let r = ui.add(TextEdit::singleline(&mut name).hint_text("Contras, frontales…").desired_width(f32::INFINITY).font(FontId::proportional(18.0)));
+    let keep = modal::show(ctx, "grupo", if id.is_some() { tr("Grupo", "Group") } else { tr("Grupo nuevo", "New group") }, 420.0, |ui| {
+        let r = ui.add(TextEdit::singleline(&mut name).hint_text(tr("Contras, frontales…", "Back, front…")).desired_width(f32::INFINITY).font(FontId::proportional(18.0)));
         if id.is_none() && ui.memory(|m| m.focused().is_none()) {
             r.request_focus();
         }
@@ -507,12 +509,12 @@ fn name_group(app: &mut App, ctx: &egui::Context, show: &Show) {
         let mut keep = true;
         if let Some(id) = id {
             ui.horizontal(|ui| {
-                if ui.add_enabled(!app.selection.is_empty(), egui::Button::new("Que sean los elegidos ahora")).clicked() {
+                if ui.add_enabled(!app.selection.is_empty(), egui::Button::new(tr("Que sean los elegidos ahora", "Use the current selection"))).clicked() {
                     let ids = app.selection.clone();
                     app.motor.edit("grupo", |s| s.groups.iter_mut().filter(|g| g.id == id).for_each(|g| g.fixtures.clone_from(&ids)));
                     keep = false;
                 }
-                if widgets::delete(ui, ("grupo", id), "Eliminar grupo") {
+                if widgets::delete(ui, ("grupo", id), tr("Eliminar grupo", "Delete group")) {
                     app.motor.edit("eliminar grupo", |s| s.groups.retain(|g| g.id != id));
                     keep = false;
                 }
@@ -520,9 +522,9 @@ fn name_group(app: &mut App, ctx: &egui::Context, show: &Show) {
         }
         let ok = !name.trim().is_empty();
         ui.horizontal(|ui| {
-            let press = ui.add_enabled_ui(ok, |ui| widgets::main_button(ui, "Guardar")).inner.clicked();
+            let press = ui.add_enabled_ui(ok, |ui| widgets::main_button(ui, tr("Guardar", "Save"))).inner.clicked();
             done = keep && ok && (press || enter);
-            keep && !ui.button("Cancelar").clicked()
+            keep && !ui.button(tr("Cancelar", "Cancel")).clicked()
         })
         .inner
     });

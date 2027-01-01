@@ -4,6 +4,7 @@ use std::collections::HashMap;
 use std::sync::mpsc::{Receiver, RecvTimeoutError, Sender};
 use std::time::{Duration, Instant};
 
+use candela_nucleo::t;
 use midir::{Ignore, MidiInput, MidiInputConnection, MidiOutput, MidiOutputConnection};
 use serde::{Deserialize, Serialize};
 
@@ -25,9 +26,9 @@ pub enum MidiKey {
 impl MidiKey {
     pub fn label(self) -> String {
         match self {
-            MidiKey::Note(c, n) => format!("nota {n}, canal {}", c + 1),
-            MidiKey::Cc(c, n) => format!("control {n}, canal {}", c + 1),
-            MidiKey::Bend(c) => format!("pitch bend, canal {}", c + 1),
+            MidiKey::Note(c, n) => t!("nota {n}, canal {}", "note {n}, channel {}", c + 1),
+            MidiKey::Cc(c, n) => t!("control {n}, canal {}", "control {n}, channel {}", c + 1),
+            MidiKey::Bend(c) => t!("pitch bend, canal {}", "pitch bend, channel {}", c + 1),
         }
     }
 
@@ -76,7 +77,7 @@ pub type Light = (String, MidiKey, u16);
 pub fn start(tx: Sender<In>, lights: Receiver<Light>) {
     std::thread::spawn(move || {
         if let Err(e) = run(&tx, &lights) {
-            let _ = tx.send(In::Trouble(format!("sin MIDI: {e}")));
+            let _ = tx.send(In::Trouble(t!("sin MIDI: {e}", "no MIDI: {e}")));
         }
     });
 }

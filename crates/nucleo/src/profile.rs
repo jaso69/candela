@@ -1,6 +1,11 @@
 //! Qué hace cada canal de un aparato.
 
+use std::borrow::Cow;
+
 use serde::{Deserialize, Serialize};
+
+use crate::idioma::{english, tr};
+use crate::t;
 
 #[derive(Serialize, Deserialize, Clone, Copy, PartialEq, Eq, Debug, Hash, PartialOrd, Ord)]
 #[serde(rename_all = "snake_case")]
@@ -42,7 +47,13 @@ impl Attr {
         ]
     };
 
+    /// Como se lee en la ventana.
     pub fn name(self) -> &'static str {
+        fixed(self.stored())
+    }
+
+    /// Como se guarda en los ficheros, sea cual sea el idioma.
+    pub fn stored(self) -> &'static str {
         match self {
             Attr::Dimmer => "Intensidad",
             Attr::Red => "Rojo",
@@ -88,6 +99,79 @@ impl Attr {
     }
 }
 
+/// Los nombres que pone Candela se guardan siempre en español: así un espectáculo vale en los dos idiomas y
+/// la biblioteca es una sola. Al enseñarlos se traducen.
+const NAMES: &[(&str, &str)] = &[
+    ("Intensidad", "Intensity"),
+    ("Rojo", "Red"),
+    ("Verde", "Green"),
+    ("Azul", "Blue"),
+    ("Blanco", "White"),
+    ("Blanco cálido", "Warm white"),
+    ("Blanco frío", "Cool white"),
+    ("Ámbar", "Amber"),
+    ("Lima", "Lime"),
+    ("Ultravioleta", "Ultraviolet"),
+    ("Cian", "Cyan"),
+    ("Amarillo", "Yellow"),
+    ("Giro (pan)", "Pan"),
+    ("Inclinación (tilt)", "Tilt"),
+    ("Rueda de color", "Color wheel"),
+    ("Foco", "Focus"),
+    ("Prisma", "Prism"),
+    ("Difusor", "Frost"),
+    ("Velocidad", "Speed"),
+    ("Humo", "Fog"),
+    ("Otro", "Other"),
+    ("Abierto", "Open"),
+    ("Cerrado", "Closed"),
+    ("Nada", "No function"),
+    ("Pulso", "Pulse"),
+    ("Efecto", "Effect"),
+    ("Sin uso", "Unused"),
+    ("Modo", "Mode"),
+    ("Propios", "Own"),
+    ("Genérico", "Generic"),
+    ("Blanco variable", "Variable white"),
+    ("Dimmer + blanco variable", "Dimmer + variable white"),
+    ("Máquina de humo", "Fog machine"),
+    ("Cabeza móvil wash", "Moving head wash"),
+    ("Cabeza móvil spot", "Moving head spot"),
+];
+
+fn fixed(name: &'static str) -> &'static str {
+    if !english() {
+        return name;
+    }
+    NAMES.iter().find(|n| n.0 == name).map_or(name, |n| n.1)
+}
+
+/// Un nombre guardado, como se lee en la ventana. Los que vienen de un fichero o se han escrito a mano, tal cual.
+pub fn shown(name: &str) -> Cow<'_, str> {
+    if english() { in_english(name) } else { name.into() }
+}
+
+fn in_english(name: &str) -> Cow<'_, str> {
+    let find = |s: &str| NAMES.iter().find(|n| n.0 == s).map(|n| n.1);
+    if let Some(n) = find(name) {
+        return n.into();
+    }
+    if let Some(n) = name.strip_suffix(" fino").map(|n| find(n).unwrap_or(n)) {
+        return format!("{n} fine").into();
+    }
+    if let Some((from, to)) = name.split_once(" a ").filter(|(a, b)| [a, b].iter().all(|n| n.parse::<u8>().is_ok())) {
+        return format!("{from} to {to}").into();
+    }
+    // «Abierto: Shutter open», «Abierto ½».
+    match name.find([':', '½']).map(|i| name.split_at(i)) {
+        Some((head, rest)) => match find(head.trim_end()) {
+            Some(n) => format!("{n}{}{rest}", if head.ends_with(' ') { " " } else { "" }).into(),
+            None => name.into(),
+        },
+        None => name.into(),
+    }
+}
+
 /// Así empiezan los nombres de los tramos del obturador que lo abren y lo cierran.
 pub const OPEN: &str = "Abierto";
 pub const CLOSED: &str = "Cerrado";
@@ -127,7 +211,7 @@ pub struct Channel {
 impl Channel {
     pub fn new(attr: Attr) -> Channel {
         let default = if matches!(attr, Attr::Pan | Attr::Tilt) { 128 } else { 0 };
-        Channel { name: attr.name().into(), attr, fine_of: None, default, range: None, caps: Vec::new() }
+        Channel { name: attr.stored().into(), attr, fine_of: None, default, range: None, caps: Vec::new() }
     }
 
     pub fn named(name: &str, attr: Attr, default: u8) -> Channel {
@@ -135,7 +219,7 @@ impl Channel {
     }
 
     fn fine(of: u16, attr: Attr) -> Channel {
-        Channel { name: format!("{} fino", attr.name()), fine_of: Some(of), ..Channel::new(attr) }
+        Channel { name: format!("{} fino", attr.stored()), fine_of: Some(of), ..Channel::new(attr) }
     }
 }
 
@@ -149,11 +233,11 @@ pub struct Profile {
 
 impl Profile {
     pub fn name(&self) -> String {
-        [&self.maker, &self.model, &self.mode].into_iter().filter(|s| !s.is_empty()).map(String::as_str).collect::<Vec<_>>().join(" · ")
+        [&self.maker, &self.model, &self.mode].into_iter().filter(|s| !s.is_empty()).map(|s| shown(s)).collect::<Vec<_>>().join(" · ")
     }
 
     pub fn size(&self) -> String {
-        if self.channels.len() == 1 { "1 canal".into() } else { format!("{} canales", self.channels.len()) }
+        if self.channels.len() == 1 { tr("1 canal", "1 channel").into() } else { t!("{} canales", "{} channels", self.channels.len()) }
     }
 
     pub fn find(&self, attr: Attr) -> Option<usize> {
@@ -199,13 +283,13 @@ impl Profile {
 
     pub fn problem(&self) -> Option<&'static str> {
         if self.model.trim().is_empty() {
-            Some("Falta el modelo")
+            Some(tr("Falta el modelo", "The model is missing"))
         } else if self.channels.is_empty() {
-            Some("No tiene canales")
+            Some(tr("No tiene canales", "It has no channels"))
         } else if self.channels.len() > 512 {
-            Some("Tiene más de 512 canales")
+            Some(tr("Tiene más de 512 canales", "It has more than 512 channels"))
         } else if self.channels.iter().enumerate().any(|(i, c)| c.fine_of.is_some_and(|f| f as usize == i || self.channels.get(f as usize).is_none_or(|c| c.fine_of.is_some()))) {
-            Some("Hay un canal fino sin su canal principal")
+            Some(tr("Hay un canal fino sin su canal principal", "There is a fine channel without its main channel"))
         } else {
             None
         }
@@ -243,6 +327,19 @@ pub fn generic() -> Vec<Profile> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn stored_names_are_shown_in_english() {
+        let pairs = [("Rojo", "Red"), ("Giro (pan) fino", "Pan fine"), ("Abierto: Shutter open", "Open: Shutter open"), ("Abierto ½", "Open ½"), ("10 a 20", "10 to 20")];
+        for (es, en) in pairs.into_iter().chain([("Gobo 2", "Gobo 2"), ("Color: a b", "Color: a b"), ("Mi foco", "Mi foco")]) {
+            assert_eq!(in_english(es), en);
+        }
+        // Todo lo que pone Candela tiene su traducción, o es igual en los dos.
+        let same = ["Shutter / strobe", "Magenta", "Gobo", "Zoom", "Iris"];
+        for a in Attr::ALL {
+            assert!(same.contains(&a.stored()) || in_english(a.stored()) != a.stored(), "{}", a.stored());
+        }
+    }
 
     #[test]
     fn generics_are_sound() {

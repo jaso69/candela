@@ -9,7 +9,7 @@ use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 use std::time::{Duration, Instant};
 
 use candela_nucleo::store::Store;
-use candela_nucleo::{Id, Live, Motor, Show};
+use candela_nucleo::{Id, Live, Motor, Show, t};
 use midi::MidiKey;
 use serde::{Deserialize, Serialize};
 
@@ -150,7 +150,7 @@ fn run(motor: &Motor, state: &Mutex<State>, store: &Store, rx: &Receiver<In>, li
                         s.binds.retain(|b| b.action != action && !(b.port == port && b.key == key));
                         s.binds.push(Bind { port, key, action });
                         if let Err(e) = store.save_surface(&s.binds) {
-                            s.trouble = Some(format!("no se puede guardar: {e:#}"));
+                            s.trouble = Some(t!("no se puede guardar: {e:#}", "cannot save: {e:#}"));
                         }
                         None
                     } else {

@@ -6,8 +6,9 @@ use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 use std::time::Duration;
 
 use anyhow::{Context, Result, bail};
+use candela_nucleo::idioma::tr;
 use candela_nucleo::store::{Draft, Last, Store};
-use candela_nucleo::{Live, Motor, Show, show};
+use candela_nucleo::{Live, Motor, Show, show, t};
 
 struct State {
     /// Vacío: todavía no se ha guardado nunca.
@@ -32,14 +33,14 @@ pub struct Keeper {
 
 /// Mientras viva lo que devuelve, no se puede abrir otra.
 pub fn lock(store: &Store) -> Result<File> {
-    let path = store.show_path("x").parent().and_then(|p| p.parent()).context("no hay carpeta")?.join("abierta.lock");
+    let path = store.show_path("x").parent().and_then(|p| p.parent()).context(tr("no hay carpeta", "there is no folder"))?.join("abierta.lock");
     if let Some(folder) = path.parent() {
         std::fs::create_dir_all(folder)?;
     }
     let f = File::create(&path)?;
     match f.try_lock() {
         Ok(()) => Ok(f),
-        Err(std::fs::TryLockError::WouldBlock) => bail!("Candela ya está abierta"),
+        Err(std::fs::TryLockError::WouldBlock) => bail!(tr("Candela ya está abierta", "Candela is already open")),
         Err(std::fs::TryLockError::Error(e)) => Err(e.into()),
     }
 }
@@ -66,12 +67,12 @@ impl Keeper {
         let (mut last, mut trouble) = (store.last(), None);
         let mut saved = Show::default();
         if demo {
-            last = Last { show: "Demostración".into(), live: None };
+            last = Last { show: tr("Demostración", "Demo").into(), live: None };
             saved = show::demo();
             motor.load(saved.clone(), Live::default());
         } else {
             let draft = store.draft().unwrap_or_else(|e| {
-                trouble = Some(format!("No se pueden leer los cambios sin guardar: {e:#}"));
+                trouble = Some(t!("No se pueden leer los cambios sin guardar: {e:#}", "Cannot read the unsaved changes: {e:#}"));
                 None
             });
             let show = draft.filter(|d| d.name == last.show).map(|d| d.show);
@@ -84,7 +85,7 @@ impl Keeper {
                     Ok(s) => saved = s,
                     // El estropeado se deja como está, por si se puede salvar algo.
                     Err(e) => {
-                        trouble = Some(format!("No se puede leer «{}»: {e:#}", last.show));
+                        trouble = Some(t!("No se puede leer «{}»: {e:#}", "Cannot read “{}”: {e:#}", last.show));
                         last.show.clear();
                     }
                 }
@@ -110,7 +111,7 @@ impl Keeper {
 
     /// El nombre, para enseñarlo.
     pub fn title(&self) -> String {
-        Some(self.name()).filter(|n| !n.is_empty()).unwrap_or_else(|| "Sin título".into())
+        Some(self.name()).filter(|n| !n.is_empty()).unwrap_or_else(|| tr("Sin título", "Untitled").into())
     }
 
     pub fn saved(&self) -> Arc<Show> {
@@ -165,7 +166,7 @@ impl Keeper {
     pub fn save_as(&self, name: &str) -> Result<()> {
         let mut s = self.state();
         if self.demo {
-            bail!("la demostración no se guarda");
+            bail!(tr("la demostración no se guarda", "the demo is not saved"));
         }
         let show = self.motor.view().show;
         self.store.save(name, &show)?;
@@ -193,7 +194,7 @@ pub fn every_second(keeper: &Arc<Keeper>) {
             std::thread::sleep(Duration::from_secs(1));
             let Some(k) = keeper.upgrade() else { return };
             if let Err(e) = k.keep() {
-                k.state().trouble = Some(format!("No se puede guardar: {e:#}"));
+                k.state().trouble = Some(t!("No se puede guardar: {e:#}", "Cannot save: {e:#}"));
             }
         }
     });

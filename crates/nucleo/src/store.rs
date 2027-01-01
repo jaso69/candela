@@ -6,6 +6,7 @@ use anyhow::{Context, Result, bail};
 use serde::de::DeserializeOwned;
 use serde::{Deserialize, Serialize};
 
+use crate::idioma::tr;
 use crate::live::Saved;
 use crate::profile::Profile;
 use crate::show::Show;
@@ -36,7 +37,7 @@ const DRAFT: &str = "sin-guardar.json";
 
 fn valid(name: &str) -> Result<()> {
     if name.trim().is_empty() || name.starts_with('.') || name.contains(['/', '\0']) || name.len() > 100 {
-        bail!("ese nombre no vale");
+        bail!(tr("ese nombre no vale", "that name is not valid"));
     }
     Ok(())
 }
@@ -68,8 +69,18 @@ pub fn read_show(path: &Path) -> Result<Show> {
 impl Store {
     pub fn open() -> Result<Store> {
         let base = std::env::var_os("XDG_CONFIG_HOME").map(PathBuf::from).filter(|p| p.is_absolute());
-        let base = base.or_else(|| Some(PathBuf::from(std::env::var_os("HOME")?).join(".config"))).context("no hay carpeta personal")?;
+        let base = base.or_else(|| Some(PathBuf::from(std::env::var_os("HOME")?).join(".config"))).context(tr("no hay carpeta personal", "there is no home folder"))?;
         Ok(Store { folder: base.join("candela") })
+    }
+
+    /// El idioma elegido en la ventana, si se ha elegido: «es» o «en».
+    pub fn language(&self) -> Option<String> {
+        std::fs::read_to_string(self.folder.join("idioma")).ok().map(|t| t.trim().to_owned())
+    }
+
+    pub fn save_language(&self, code: &str) -> Result<()> {
+        std::fs::create_dir_all(&self.folder)?;
+        Ok(std::fs::write(self.folder.join("idioma"), format!("{code}\n"))?)
     }
 
     pub fn at(folder: PathBuf) -> Store {
@@ -105,7 +116,7 @@ impl Store {
         valid(old)?;
         valid(new)?;
         if self.show_path(new).exists() {
-            bail!("ya hay otro que se llama así");
+            bail!(tr("ya hay otro que se llama así", "there is already another one with that name"));
         }
         Ok(std::fs::rename(self.show_path(old), self.show_path(new))?)
     }

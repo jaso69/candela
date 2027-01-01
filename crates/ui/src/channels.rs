@@ -1,5 +1,7 @@
 //! Los 512 canales de un universo, tal como salen. Se puede fijar cualquiera, para probar.
 
+use candela_nucleo::t;
+use candela_nucleo::idioma::tr;
 use eframe::egui::{self, Align2, Color32, CursorIcon, FontId, Rect, RichText, Sense, Stroke, StrokeKind, Ui, Vec2};
 
 use crate::{App, patch, theme};
@@ -21,9 +23,9 @@ pub fn page(app: &mut App, ui: &mut Ui) {
     patch::universes(ui, &show, &mut app.channels.universe);
     let u = app.channels.universe;
     ui.horizontal(|ui| {
-        ui.label(RichText::new("Arrastra un canal arriba o abajo para fijarlo: manda sobre las escenas y también sobre el blackout. Dos clics lo sueltan.").color(theme::MUTED));
+        ui.label(RichText::new(tr("Arrastra un canal arriba o abajo para fijarlo: manda sobre las escenas y también sobre el blackout. Dos clics lo sueltan.", "Drag a channel up or down to hold it: it overrides the scenes and the blackout too. Double-click releases it.")).color(theme::MUTED));
         let n = app.now.raw.len();
-        if n > 0 && ui.button(RichText::new(format!("Soltar los {n} fijados")).color(theme::WARN)).clicked() {
+        if n > 0 && ui.button(RichText::new(t!("Soltar los {n} fijados", "Release the {n} held")).color(theme::WARN)).clicked() {
             app.motor.live(|l, _| l.raw.clear());
         }
     });
@@ -77,7 +79,7 @@ pub fn page(app: &mut App, ui: &mut Ui) {
     if let Some(c) = under {
         ui.ctx().set_cursor_icon(CursorIcon::ResizeVertical);
         if !r.dragged() {
-            r.on_hover_text_at_pointer(patch::at(&show, u, c).map_or(format!("Canal {c}, libre"), |(_, n)| format!("Canal {c}: {n}")));
+            r.on_hover_text_at_pointer(patch::at(&show, u, c).map_or(t!("Canal {c}, libre", "Channel {c}, free"), |(_, n)| t!("Canal {c}: {n}", "Channel {c}: {n}")));
         }
     }
 }

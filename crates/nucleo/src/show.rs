@@ -6,7 +6,9 @@ use std::sync::Arc;
 
 use serde::{Deserialize, Serialize};
 
+use crate::idioma::tr;
 use crate::profile::{self, Attr, Profile};
+use crate::t;
 
 pub type Id = u32;
 
@@ -128,16 +130,16 @@ impl Kind {
 
     pub fn name(self) -> &'static str {
         match self {
-            Kind::Wave => "Onda",
+            Kind::Wave => tr("Onda", "Wave"),
             Kind::Chase => "Chase",
-            Kind::Pulse => "Pulso",
-            Kind::Sparkle => "Chispas",
-            Kind::Rainbow => "Arcoíris",
-            Kind::TwoColors => "Dos colores",
-            Kind::Circle => "Círculo",
-            Kind::Eight => "Ocho",
-            Kind::Sweep => "Barrido",
-            Kind::Nod => "Vaivén",
+            Kind::Pulse => tr("Pulso", "Pulse"),
+            Kind::Sparkle => tr("Chispas", "Sparkle"),
+            Kind::Rainbow => tr("Arcoíris", "Rainbow"),
+            Kind::TwoColors => tr("Dos colores", "Two colors"),
+            Kind::Circle => tr("Círculo", "Circle"),
+            Kind::Eight => tr("Ocho", "Eight"),
+            Kind::Sweep => tr("Barrido", "Sweep"),
+            Kind::Nod => tr("Vaivén", "Nod"),
         }
     }
 
@@ -302,9 +304,9 @@ impl Show {
     /// Lo que está mal puesto: pisa a otro o se sale del universo.
     pub fn clash(&self, f: &Fixture) -> Option<String> {
         if f.last() > 512 {
-            return Some("Se sale del universo: acaba después del canal 512".into());
+            return Some(tr("Se sale del universo: acaba después del canal 512", "It does not fit in the universe: it ends after channel 512").into());
         }
-        self.fixtures.iter().find(|o| f.overlaps(o)).map(|o| format!("Pisa canales de «{}»", o.name))
+        self.fixtures.iter().find(|o| f.overlaps(o)).map(|o| t!("Pisa canales de «{}»", "Overlaps channels of “{}”", o.name))
     }
 
     /// Añade aparatos seguidos, repartidos por el plano, y dice cuáles son.
@@ -352,14 +354,14 @@ impl Show {
     /// Lo que un fichero tocado a mano podría traer y haría fallar al motor.
     pub fn check(&self) -> anyhow::Result<()> {
         if self.version != VERSION {
-            anyhow::bail!("es de una versión más nueva de Candela");
+            anyhow::bail!(tr("es de una versión más nueva de Candela", "it comes from a newer version of Candela"));
         }
         for f in &self.fixtures {
             if let Some(p) = f.profile.problem() {
-                anyhow::bail!("el equipo «{}» está mal: {p}", f.name);
+                anyhow::bail!(t!("el equipo «{}» está mal: {p}", "fixture “{}” is wrong: {p}", f.name));
             }
             if !(1..=512).contains(&f.address) || f.universe == 0 {
-                anyhow::bail!("el equipo «{}» tiene una dirección que no existe", f.name);
+                anyhow::bail!(t!("el equipo «{}» tiene una dirección que no existe", "fixture “{}” has an address that does not exist", f.name));
             }
         }
         Ok(())
@@ -379,16 +381,16 @@ pub fn demo() -> Show {
         }
         ids
     };
-    let back = place(&mut s, "Dimmer + RGBW", "Contra", 8, 0.12);
-    let heads = place(&mut s, "Cabeza móvil wash", "Móvil", 6, 0.32);
-    let side = place(&mut s, "RGB", "Calle", 4, 0.55);
-    let front = place(&mut s, "Dimmer + blanco variable", "Frontal", 6, 0.86);
+    let back = place(&mut s, "Dimmer + RGBW", tr("Contra", "Back"), 8, 0.12);
+    let heads = place(&mut s, "Cabeza móvil wash", tr("Móvil", "Mover"), 6, 0.32);
+    let side = place(&mut s, "RGB", tr("Calle", "Side"), 4, 0.55);
+    let front = place(&mut s, "Dimmer + blanco variable", tr("Frontal", "Front"), 6, 0.86);
     for (i, id) in side.iter().enumerate() {
         if let Some(f) = s.fixtures.iter_mut().find(|f| f.id == *id) {
             f.pos = [if i % 2 == 0 { 0.05 } else { 0.95 }, if i < 2 { 0.5 } else { 0.68 }];
         }
     }
-    for (name, ids) in [("Contras", &back), ("Móviles", &heads), ("Calles", &side), ("Frontales", &front)] {
+    for (name, ids) in [(tr("Contras", "Back"), &back), (tr("Móviles", "Movers"), &heads), (tr("Calles", "Sides"), &side), (tr("Frontales", "Front"), &front)] {
         let id = s.next_id();
         s.groups.push(Group { id, name: name.into(), fixtures: ids.clone() });
     }
@@ -414,19 +416,19 @@ pub fn demo() -> Show {
         aim.set(*id, 2, 0.66);
     }
     let scenes = [
-        ("Entrada de público", [76, 171, 223], 3.0, false, look(&s, &[(&back, 0.6, Some(blue)), (&side, 0.5, Some(blue)), (&front, 0.25, None)], vec![])),
-        ("Ponencia", [255, 214, 150], 2.0, false, look(&s, &[(&front, 0.9, None), (&back, 0.35, Some(blue))], vec![])),
-        ("Premio", [255, 181, 71], 1.0, false, aim),
-        ("Atardecer", [240, 110, 40], 4.0, false, look(&s, &[(&back, 0.9, Some(amber)), (&side, 0.8, Some(pink)), (&heads, 0.6, Some(amber))], vec![fx(Kind::Wave, &back)])),
-        ("Fiesta", [225, 40, 140], 0.5, false, look(&s, &[(&back, 1.0, None), (&heads, 1.0, Some(teal)), (&side, 1.0, Some(pink))], vec![fx(Kind::Rainbow, &back), fx(Kind::Circle, &heads), fx(Kind::Chase, &side)])),
-        ("Solo frontal", [230, 237, 245], 2.0, false, look(&s, &[(&front, 1.0, None)], vec![])),
-        ("+ Chispas", [170, 120, 255], 0.3, true, look(&s, &[(&back, 1.0, Some([1.0; 3]))], vec![fx(Kind::Sparkle, &back)])),
+        (tr("Entrada de público", "Doors open"), [76, 171, 223], 3.0, false, look(&s, &[(&back, 0.6, Some(blue)), (&side, 0.5, Some(blue)), (&front, 0.25, None)], vec![])),
+        (tr("Ponencia", "Talk"), [255, 214, 150], 2.0, false, look(&s, &[(&front, 0.9, None), (&back, 0.35, Some(blue))], vec![])),
+        (tr("Premio", "Award"), [255, 181, 71], 1.0, false, aim),
+        (tr("Atardecer", "Sunset"), [240, 110, 40], 4.0, false, look(&s, &[(&back, 0.9, Some(amber)), (&side, 0.8, Some(pink)), (&heads, 0.6, Some(amber))], vec![fx(Kind::Wave, &back)])),
+        (tr("Fiesta", "Party"), [225, 40, 140], 0.5, false, look(&s, &[(&back, 1.0, None), (&heads, 1.0, Some(teal)), (&side, 1.0, Some(pink))], vec![fx(Kind::Rainbow, &back), fx(Kind::Circle, &heads), fx(Kind::Chase, &side)])),
+        (tr("Solo frontal", "Front only"), [230, 237, 245], 2.0, false, look(&s, &[(&front, 1.0, None)], vec![])),
+        (tr("+ Chispas", "+ Sparkle"), [170, 120, 255], 0.3, true, look(&s, &[(&back, 1.0, Some([1.0; 3]))], vec![fx(Kind::Sparkle, &back)])),
     ];
     for (name, color, fade, add, look) in scenes {
         let id = s.next_id();
         s.scenes.push(Scene { id, name: name.into(), color, fade, add, desk: true, look });
     }
-    let notes = ["Puertas", "Al subir el ponente", "Entrega", "Cierre"];
+    let notes = [tr("Puertas", "Doors"), tr("Al subir el ponente", "When the speaker walks on"), tr("Entrega", "Presentation"), tr("Cierre", "Closing")];
     s.cues = s.scenes.iter().take(4).zip(notes).map(|(s, n)| Cue { scene: s.id, fade: None, follow: None, note: n.into() }).collect();
     s
 }

@@ -4,13 +4,15 @@
 use anyhow::{Context, Result, bail};
 use serde_json::Value;
 
+use crate::idioma::tr;
 use crate::profile::{Attr, CLOSED, Cap, Channel, OPEN, Profile};
+use crate::t;
 
 /// Un perfil por modo, y los modos que no se han podido leer.
 pub fn read(text: &str, maker: &str) -> Result<(Vec<Profile>, Vec<String>)> {
-    let v = unfold(serde_json::from_str(text).context("no es un fichero JSON")?);
-    let model = v["name"].as_str().context("no es un equipo de la Open Fixture Library")?;
-    let modes = v["modes"].as_array().context("no es un equipo de la Open Fixture Library: no tiene modos")?;
+    let v = unfold(serde_json::from_str(text).context(tr("no es un fichero JSON", "not a JSON file"))?);
+    let model = v["name"].as_str().context(tr("no es un equipo de la Open Fixture Library", "not an Open Fixture Library fixture"))?;
+    let modes = v["modes"].as_array().context(tr("no es un equipo de la Open Fixture Library: no tiene modos", "not an Open Fixture Library fixture: it has no modes"))?;
     // La marca es la carpeta en la que está: dentro no la dice, salvo en las descargas.
     let maker = v["manufacturer"]["name"].as_str().or(v["manufacturerKey"].as_str()).unwrap_or(maker);
     let (mut good, mut bad) = (Vec::new(), Vec::new());
@@ -22,7 +24,7 @@ pub fn read(text: &str, maker: &str) -> Result<(Vec<Profile>, Vec<String>)> {
         }
     }
     if good.is_empty() {
-        bail!("no se puede leer ninguno de sus modos ({})", bad.join("; "));
+        bail!(t!("no se puede leer ninguno de sus modos ({})", "none of its modes can be read ({})", bad.join("; ")));
     }
     Ok((good, bad))
 }
@@ -124,7 +126,7 @@ fn flat(v: &Value, keys: &[Value]) -> Result<Vec<Value>> {
         let templates = k["templateChannels"].as_array().map(Vec::as_slice).unwrap_or_default();
         let one = |t: &Value, key: &String| t.as_str().map_or(Value::Null, |t| t.replace("$pixelKey", key).into());
         if keys.is_empty() || templates.is_empty() {
-            bail!("no se sabe cómo reparte los píxeles");
+            bail!(tr("no se sabe cómo reparte los píxeles", "unknown pixel layout"));
         }
         match k["channelOrder"].as_str() {
             Some("perChannel") => templates.iter().for_each(|t| out.extend(keys.iter().map(|k| one(t, k)))),
@@ -147,7 +149,7 @@ fn switched<'a>(available: &'a serde_json::Map<String, Value>, alias: &str) -> O
 }
 
 fn channels(v: &Value, mode: &Value) -> Result<Vec<Channel>> {
-    let keys = &flat(v, mode["channels"].as_array().context("sin canales")?)?;
+    let keys = &flat(v, mode["channels"].as_array().context(tr("sin canales", "no channels"))?)?;
     let available = v["availableChannels"].as_object();
     let aliases = |k: &str| -> Option<(String, usize)> {
         available?.iter().find_map(|(name, c)| c["fineChannelAliases"].as_array()?.iter().position(|a| a == k).map(|i| (name.clone(), i)))
@@ -160,7 +162,7 @@ fn channels(v: &Value, mode: &Value) -> Result<Vec<Channel>> {
                 continue;
             }
             Value::String(k) => k.as_str(),
-            _ => bail!("tiene canales que no se saben leer"),
+            _ => bail!(tr("tiene canales que no se saben leer", "it has channels that cannot be read")),
         };
         if let Some((name, c)) = available.and_then(|a| a.get(key).map(|c| (key, c)).or_else(|| switched(a, key))) {
             out.push(channel(v, name, c));

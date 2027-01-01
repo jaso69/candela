@@ -23,9 +23,11 @@ use std::sync::Arc;
 use std::sync::mpsc::{Receiver, Sender, channel};
 use std::time::{Duration, Instant};
 
+use candela_nucleo::idioma::{self, tr};
 use candela_nucleo::live::Saved;
 use candela_nucleo::store::Store;
-use candela_nucleo::{Id, Live, Look, Motor, Show, View};
+use candela_nucleo::{Id, Live, Look, Motor, Show, View, t};
+use clap::{CommandFactory, FromArgMatches};
 use eframe::egui::{self, Key, Modifiers, RichText, Ui};
 use keeper::Keeper;
 
@@ -37,7 +39,7 @@ struct Cli {
     #[arg(long)]
     demo: bool,
     /// Busca también el nodo de mentira de `candela-sim`, en este ordenador
-    #[arg(long)]
+    #[arg(long, alias = "simulated")]
     simulado: bool,
 }
 
@@ -55,17 +57,29 @@ enum Page {
 }
 
 /// Los apartados de la ayuda se llaman igual.
-const PAGES: [(&str, Page); 9] = [
-    ("Directo", Page::Live),
-    ("Programar", Page::Program),
-    ("Biblioteca", Page::Library),
-    ("Patch", Page::Patch),
-    ("Canales", Page::Channels),
-    ("Salidas", Page::Outputs),
-    ("Mandos", Page::Surface),
-    ("Espectáculos", Page::Shows),
-    ("Ayuda", Page::Help),
-];
+const PAGES: [Page; 9] = [Page::Live, Page::Program, Page::Library, Page::Patch, Page::Channels, Page::Outputs, Page::Surface, Page::Shows, Page::Help];
+
+impl Page {
+    /// En español y en inglés.
+    fn names(self) -> (&'static str, &'static str) {
+        match self {
+            Page::Live => ("Directo", "Live"),
+            Page::Program => ("Programar", "Program"),
+            Page::Library => ("Biblioteca", "Library"),
+            Page::Patch => ("Patch", "Patch"),
+            Page::Channels => ("Canales", "Channels"),
+            Page::Outputs => ("Salidas", "Outputs"),
+            Page::Surface => ("Mandos", "Controllers"),
+            Page::Shows => ("Espectáculos", "Shows"),
+            Page::Help => ("Ayuda", "Help"),
+        }
+    }
+
+    fn name(self) -> &'static str {
+        let (es, en) = self.names();
+        tr(es, en)
+    }
+}
 
 /// Lo del directo que se pinta, copiado al empezar cada fotograma.
 #[derive(Default)]
@@ -144,8 +158,24 @@ pub struct App {
     shot: Option<(PathBuf, Instant)>,
 }
 
+/// Con la ayuda de `--help` en su idioma. En español ya está en `Cli`.
+fn command() -> clap::Command {
+    let cli = Cli::command();
+    if !idioma::english() {
+        return cli;
+    }
+    cli.about("Candela: DMX lighting console. Opens the window with the last show.")
+        .mut_arg("demo", |a| a.help("Open the demo show, without saving anything"))
+        .mut_arg("simulado", |a| a.long("simulated").alias("simulado").help("Also look for the fake node of `candela-sim`, on this computer"))
+}
+
 fn main() -> anyhow::Result<()> {
-    let cli = <Cli as clap::Parser>::parse();
+    idioma::set_english(match Store::open().ok().and_then(|s| s.language()).as_deref() {
+        Some("en") => true,
+        Some("es") => false,
+        _ => idioma::system_is_english(),
+    });
+    let cli = Cli::from_arg_matches(&command().get_matches())?;
     let extra = if cli.simulado { vec![std::net::Ipv4Addr::new(127, 0, 0, 2)] } else { vec![] };
     let store = Store::open()?;
     // Dos a la vez mandarían dos luces distintas a los mismos focos, y se pisarían los ficheros.
@@ -173,7 +203,7 @@ fn main() -> anyhow::Result<()> {
     );
     let _ = keeper.keep();
     drop(running);
-    result.map_err(|e| anyhow::anyhow!("no se puede abrir la ventana: {e}"))
+    result.map_err(|e| anyhow::anyhow!(t!("no se puede abrir la ventana: {e}", "cannot open the window: {e}")))
 }
 
 impl App {
@@ -216,9 +246,7 @@ impl App {
     fn go(&mut self, page: Page) {
         if page == Page::Help && self.page != Page::Help {
             self.before = self.page;
-            if let Some((name, _)) = PAGES.iter().find(|p| p.1 == self.page) {
-                self.help.open(name);
-            }
+            self.help.open(self.page.name());
         }
         if self.page == Page::Patch {
             self.motor.live(|l, _| l.identify = None);
@@ -233,9 +261,9 @@ impl App {
         std::thread::spawn(move || {
             let dialog = rfd::FileDialog::new().add_filter("Candela", if matches!(wanted, Wanted::Profile) { &["json", "qxf"][..] } else { &["json"] });
             let path = match wanted {
-                Wanted::Profile => dialog.set_title("Equipo de la Open Fixture Library o de QLC+").pick_file(),
-                Wanted::OpenShow => dialog.set_title("Importar un espectáculo").pick_file(),
-                Wanted::SaveShow => dialog.set_title("Exportar el espectáculo").set_file_name(name).save_file(),
+                Wanted::Profile => dialog.set_title(tr("Equipo de la Open Fixture Library o de QLC+", "Open Fixture Library or QLC+ fixture")).pick_file(),
+                Wanted::OpenShow => dialog.set_title(tr("Importar un espectáculo", "Import a show")).pick_file(),
+                Wanted::SaveShow => dialog.set_title(tr("Exportar el espectáculo", "Export the show")).set_file_name(name).save_file(),
             };
             if let Some(p) = path {
                 let _ = tx.send((wanted, p));
@@ -261,8 +289,8 @@ impl App {
                 Wanted::OpenShow => shows::leave(self, shows::Next::Import(path)),
                 Wanted::SaveShow => {
                     let r = candela_nucleo::store::write(&path, &*self.view.show);
-                    if self.told("No se ha guardado la copia", r).is_some() {
-                        self.say(format!("Copia guardada en {}", path.display()), false);
+                    if self.told(tr("No se ha guardado la copia", "The copy has not been saved"), r).is_some() {
+                        self.say(t!("Copia guardada en {}", "Copy saved in {}", path.display()), false);
                     }
                 }
             }
@@ -325,12 +353,12 @@ impl App {
             return;
         }
         let mut shut = false;
-        let keep = modal::show(ctx, "cerrar", "¿Cerrar Candela?", 440.0, |ui| {
-            ui.label("Los focos dejan de recibir señal. Según el equipo, se quedan como están o se apagan.");
+        let keep = modal::show(ctx, "cerrar", tr("¿Cerrar Candela?", "Close Candela?"), 440.0, |ui| {
+            ui.label(tr("Los focos dejan de recibir señal. Según el equipo, se quedan como están o se apagan.", "The fixtures stop receiving signal. Depending on the model, they stay as they are or go dark."));
             ui.add_space(8.0);
             ui.horizontal(|ui| {
-                shut = widgets::main_button(ui, "Cerrar").clicked();
-                !shut && !ui.button("Seguir").clicked()
+                shut = widgets::main_button(ui, tr("Cerrar", "Close")).clicked();
+                !shut && !ui.button(tr("Seguir", "Keep going")).clicked()
             })
             .inner
         });
@@ -377,7 +405,7 @@ impl App {
         let since = since.elapsed();
         if since < Duration::from_millis(400) {
             let n = std::env::var("CANDELA_PAGINA").ok().and_then(|p| p.parse::<usize>().ok()).unwrap_or(0);
-            self.page = PAGES[n.min(PAGES.len() - 1)].1;
+            self.page = PAGES[n.min(PAGES.len() - 1)];
             let show = self.view.show.clone();
             if self.now.editing.is_none()
                 && let Some(s) = show.scenes.iter().find(|s| Some(&s.name) == std::env::var("CANDELA_ESCENA").ok().as_ref())
@@ -397,7 +425,7 @@ impl App {
                 Ok("cargar") => self.library.picking = Some(library::Pick::Program),
                 Ok("guardar-como") => shows::save_as(self),
                 Ok("escena") => self.live.scene = show.scenes.first().map(|s| s.id),
-                Ok("aparato") => self.patch.writing = candela_nucleo::profile::generic().pop(),
+                Ok("aparato") => self.patch.writing = candela_nucleo::profile::generic().pop().map(patch::readable),
                 _ => {}
             }
         }

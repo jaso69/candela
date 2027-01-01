@@ -24,13 +24,18 @@ cat > "$top/candela.spec" <<EOF
 Name:           candela
 Version:        $version
 Release:        1%{?dist}
-Summary:        Mesa de luces DMX
+Summary:        DMX lighting console
+Summary(es):    Mesa de luces DMX
 License:        GPL-3.0-or-later
 URL:            https://github.com/jaso69/candela
 Requires:       libglvnd-egl libglvnd-glx libwayland-client libwayland-egl libwayland-cursor
 Requires:       libxkbcommon libxkbcommon-x11 libX11 libX11-xcb libXcursor libXi hicolor-icon-theme
 
 %description
+Candela controls stage lights over Art-Net, sACN and USB interfaces: scenes,
+cue list, effects, moving heads and MIDI controllers.
+
+%description -l es
 Candela maneja focos por Art-Net, sACN e interfaces USB: escenas, cuelist,
 efectos, cabezas móviles y controladores MIDI.
 

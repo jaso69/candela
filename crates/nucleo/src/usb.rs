@@ -10,6 +10,7 @@ use std::time::Duration;
 use anyhow::{Context, Result};
 use rustix::termios::{self, ControlModes, OptionalActions};
 
+use crate::idioma::tr;
 use crate::wire;
 
 /// Los puertos que hay: la ruta que no cambia al enchufarlo en otro sitio, y un nombre legible.
@@ -33,18 +34,18 @@ pub fn ports() -> Vec<(String, String)> {
 
 fn open(port: &str, pro: bool) -> Result<File> {
     let f = OpenOptions::new().read(true).write(true).custom_flags(libc::O_NOCTTY | libc::O_NONBLOCK).open(port).map_err(|e| match e.kind() {
-        std::io::ErrorKind::NotFound => anyhow::anyhow!("no está enchufada"),
-        std::io::ErrorKind::PermissionDenied => anyhow::anyhow!("sin permiso para usarla: falta la regla udev del paquete o estar en el grupo dialout"),
+        std::io::ErrorKind::NotFound => anyhow::anyhow!(tr("no está enchufada", "not plugged in")),
+        std::io::ErrorKind::PermissionDenied => anyhow::anyhow!(tr("sin permiso para usarla: falta la regla udev del paquete o estar en el grupo dialout", "no permission to use it: the package's udev rule is missing, or you are not in the dialout group")),
         _ => e.into(),
     })?;
-    termios::ioctl_tiocexcl(&f).context("la está usando otro programa")?;
-    let mut t = termios::tcgetattr(&f).context("no es un puerto serie")?;
+    termios::ioctl_tiocexcl(&f).context(tr("la está usando otro programa", "another program is using it"))?;
+    let mut t = termios::tcgetattr(&f).context(tr("no es un puerto serie", "not a serial port"))?;
     t.make_raw();
     t.control_modes |= ControlModes::CLOCAL | ControlModes::CREAD | ControlModes::CSTOPB;
     t.control_modes -= ControlModes::CRTSCTS;
     // A la Pro le da igual: por dentro va por USB. En las otras es la velocidad del DMX.
     t.set_speed(if pro { 57_600 } else { 250_000 })?;
-    termios::tcsetattr(&f, OptionalActions::Now, &t).context("no admite la velocidad del DMX")?;
+    termios::tcsetattr(&f, OptionalActions::Now, &t).context(tr("no admite la velocidad del DMX", "it does not support the DMX speed"))?;
     // Abierto sin esperar por si no hay nadie; a partir de aquí, escribir sí espera.
     let flags = rustix::fs::fcntl_getfl(&f)?;
     rustix::fs::fcntl_setfl(&f, flags - rustix::fs::OFlags::NONBLOCK)?;

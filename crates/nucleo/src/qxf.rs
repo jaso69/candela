@@ -6,6 +6,7 @@ use std::collections::HashMap;
 use anyhow::{Context, Result, bail};
 use roxmltree::{Document, Node, ParsingOptions};
 
+use crate::idioma::tr;
 use crate::ofl::{hex, only_one_dimmer, open};
 use crate::profile::{Attr, CLOSED, Cap, Channel, OPEN, Profile};
 
@@ -13,12 +14,12 @@ use crate::profile::{Attr, CLOSED, Cap, Channel, OPEN, Profile};
 type Read = (Channel, bool);
 
 pub fn read(text: &str) -> Result<Vec<Profile>> {
-    let doc = Document::parse_with_options(text, ParsingOptions { allow_dtd: true, ..Default::default() }).context("no es un fichero de QLC+")?;
+    let doc = Document::parse_with_options(text, ParsingOptions { allow_dtd: true, ..Default::default() }).context(tr("no es un fichero de QLC+", "not a QLC+ file"))?;
     let root = doc.root_element();
     let text = |name: &str| child(root, name).and_then(|n| n.text()).map(str::trim).unwrap_or_default();
     let (maker, model) = (text("Manufacturer"), text("Model"));
     if root.tag_name().name() != "FixtureDefinition" || model.is_empty() {
-        bail!("no es un equipo de QLC+");
+        bail!(tr("no es un equipo de QLC+", "not a QLC+ fixture"));
     }
     let smoke = matches!(text("Type"), "Smoke" | "Hazer");
     let all: HashMap<&str, Read> = children(root, "Channel").filter_map(|c| Some((c.attribute("Name")?, channel(c, smoke)))).collect();
@@ -34,7 +35,7 @@ pub fn read(text: &str) -> Result<Vec<Profile>> {
         out.push(Profile { maker: maker.into(), model: model.into(), mode: m.attribute("Name").unwrap_or("Modo").trim().into(), channels: join(read) });
     }
     if out.is_empty() {
-        bail!("no tiene ningún modo que se pueda leer");
+        bail!(tr("no tiene ningún modo que se pueda leer", "it has no mode that can be read"));
     }
     Ok(out)
 }

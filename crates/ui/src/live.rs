@@ -3,8 +3,9 @@
 use std::collections::HashMap;
 use std::sync::Arc;
 
+use candela_nucleo::idioma::tr;
 use candela_nucleo::live::{Seen, preview};
-use candela_nucleo::{Cue, Id, Scene, Show};
+use candela_nucleo::{Cue, Id, Scene, Show, t};
 use eframe::egui::{self, Align2, Color32, FontId, Pos2, Rect, RichText, ScrollArea, Sense, Stroke, StrokeKind, TextEdit, Ui, Vec2};
 
 use crate::{App, Page, empty, library, modal, theme, widgets};
@@ -44,9 +45,9 @@ pub fn page(app: &mut App, ui: &mut Ui) {
 
 fn first_steps(app: &mut App, ui: &mut Ui, show: &Show) {
     let (title, text, button, page) = if show.fixtures.is_empty() {
-        ("Todavía no hay focos", "Lo primero es decir qué equipos hay y en qué canal está cada uno.", "Ir a Patch", Page::Patch)
+        (tr("Todavía no hay focos", "No fixtures yet"), tr("Lo primero es decir qué equipos hay y en qué canal está cada uno.", "First, say which fixtures there are and what channel each one is on."), tr("Ir a Patch", "Go to Patch"), Page::Patch)
     } else {
-        ("Todavía no hay escenas", "En «Programar» se eligen focos, se les da luz y color, y se guarda.", "Ir a Programar", Page::Program)
+        (tr("Todavía no hay escenas", "No scenes yet"), tr("En «Programar» se eligen focos, se les da luz y color, y se guarda.", "In “Program” you select fixtures, give them light and color, and save."), tr("Ir a Programar", "Go to Program"), Page::Program)
     };
     empty(ui, title, text);
     ui.vertical_centered(|ui| {
@@ -76,9 +77,9 @@ fn scenes(app: &mut App, ui: &mut Ui, show: &Arc<Show>) {
                     match s {
                         Some(s) => card(app, ui, size, s, row * columns as usize + i),
                         None => {
-                            let text = RichText::new("+ Añadir escena").size(16.0).color(theme::MUTED);
+                            let text = RichText::new(tr("+ Añadir escena", "+ Add scene")).size(16.0).color(theme::MUTED);
                             let add = egui::Button::new(text).fill(theme::BG).stroke(Stroke::new(1.0, theme::LINE)).corner_radius(9);
-                            if ui.add_sized(size, add).on_hover_text("De la biblioteca").clicked() {
+                            if ui.add_sized(size, add).on_hover_text(tr("De la biblioteca", "From the library")).clicked() {
                                 app.library.picking = Some(library::Pick::Live);
                             }
                         }
@@ -131,8 +132,8 @@ fn card(app: &mut App, ui: &mut Ui, size: Vec2, s: &Scene, n: usize) {
     let name = ui.fonts_mut(|f| f.layout_job(job));
     painter.galley(rect.min + Vec2::new(26.0, 11.0), name, Color32::WHITE);
     let below = match (s.add, n < 9) {
-        (true, _) => format!("se suma · {} s", s.fade),
-        (_, true) => format!("{} s · tecla {}", s.fade, n + 1),
+        (true, _) => t!("se suma · {} s", "adds · {} s", s.fade),
+        (_, true) => t!("{} s · tecla {}", "{} s · key {}", s.fade, n + 1),
         _ => format!("{} s", s.fade),
     };
     painter.text(rect.left_bottom() + Vec2::new(26.0, -42.0), Align2::LEFT_CENTER, below, FontId::proportional(12.0), if on { theme::TEXT } else { theme::MUTED });
@@ -172,10 +173,10 @@ fn faders(app: &mut App, ui: &mut Ui, show: &Show) {
         ui.with_layout(egui::Layout::right_to_left(egui::Align::Min), |ui| {
             ui.vertical(|ui| {
                 let button = |ui: &mut Ui, on: bool, text: &str| ui.add_enabled(on, egui::Button::new(text).min_size(Vec2::new(140.0, 48.0))).clicked();
-                if button(ui, app.now.any, "Quitar escenas") {
+                if button(ui, app.now.any, tr("Quitar escenas", "Release scenes")) {
                     app.motor.live(|l, _| l.release_scenes(2.0));
                 }
-                if button(ui, !app.now.manual.is_empty(), "Soltar lo manual") {
+                if button(ui, !app.now.manual.is_empty(), tr("Soltar lo manual", "Release manual")) {
                     app.motor.live(|l, _| l.clear_manual(candela_nucleo::live::RELEASE));
                 }
             });
@@ -189,9 +190,9 @@ fn script(app: &mut App, ui: &mut Ui, show: &Show) {
     let mut inside = ui.new_child(egui::UiBuilder::new().max_rect(full.shrink(12.0)));
     let ui = &mut inside;
     ui.horizontal(|ui| {
-        ui.label(RichText::new("Cuelist").size(18.0).strong());
+        ui.label(RichText::new(tr("Cuelist", "Cue list")).size(18.0).strong());
         ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-            ui.menu_button("Añadir cue", |ui| {
+            ui.menu_button(tr("Añadir cue", "Add cue"), |ui| {
                 ScrollArea::vertical().max_height(400.0).show(ui, |ui| {
                     for s in &show.scenes {
                         if ui.button(&s.name).clicked() {
@@ -201,7 +202,7 @@ fn script(app: &mut App, ui: &mut Ui, show: &Show) {
                 });
             });
             let mut cycle = show.cycle;
-            if ui.checkbox(&mut cycle, "En bucle").changed() {
+            if ui.checkbox(&mut cycle, tr("En bucle", "Loop")).changed() {
                 app.motor.edit("bucle", |s| s.cycle = cycle);
             }
         });
@@ -210,7 +211,7 @@ fn script(app: &mut App, ui: &mut Ui, show: &Show) {
     ScrollArea::vertical().id_salt("guion").auto_shrink(false).max_height(list).show(ui, |ui| {
         if show.cues.is_empty() {
             ui.add_space(20.0);
-            ui.label(RichText::new("Aquí van las escenas en el orden del acto. Después, con GO o la barra espaciadora se pasa de una a otra.").color(theme::MUTED));
+            ui.label(RichText::new(tr("Aquí van las escenas en el orden del acto. Después, con GO o la barra espaciadora se pasa de una a otra.", "Put the scenes here in show order. Then GO or the space bar moves from one to the next.")).color(theme::MUTED));
         }
         for (i, c) in show.cues.iter().enumerate() {
             let Some(s) = show.scene(c.scene) else { continue };
@@ -252,8 +253,8 @@ fn row(app: &mut App, ui: &mut Ui, i: usize, c: &Cue, s: &Scene) {
     let mut below = format!("{} s", c.fade.unwrap_or(s.fade));
     if let Some(f) = c.follow {
         below += &match app.now.waiting.filter(|_| current) {
-            Some(w) => format!(" · sigue en {:.0} s", w.max(0.0).ceil()),
-            None => format!(" · sigue sola a los {f} s"),
+            Some(w) => t!(" · sigue en {:.0} s", " · follows in {:.0} s", w.max(0.0).ceil()),
+            None => t!(" · sigue sola a los {f} s", " · follows after {f} s"),
         };
     }
     if !c.note.is_empty() {
@@ -290,31 +291,31 @@ pub fn scene_settings(app: &mut App, ctx: &egui::Context, show: &Show) {
     let desk: Vec<usize> = (0..show.scenes.len()).filter(|i| show.scenes[*i].desk).collect();
     let place = desk.iter().position(|i| *i == n);
     let mut s = scene.clone();
-    let keep = modal::show(ctx, "escena", "Escena", 480.0, |ui| {
+    let keep = modal::show(ctx, "escena", tr("Escena", "Scene"), 480.0, |ui| {
         let mut keep = true;
         ui.add(TextEdit::singleline(&mut s.name).desired_width(f32::INFINITY).font(FontId::proportional(18.0)));
         pick_color(ui, &mut s.color);
         ui.horizontal(|ui| {
-            ui.label("Entra en");
+            ui.label(tr("Entra en", "Fades in over"));
             widgets::number(ui, &mut s.fade, 0.0..=600.0, " s");
             ui.add_space(16.0);
-            ui.checkbox(&mut s.add, "Se suma a lo que haya");
+            ui.checkbox(&mut s.add, tr("Se suma a lo que haya", "Adds to whatever is on"));
         });
         ui.add_space(8.0);
         ui.horizontal(|ui| {
-            if widgets::main_button(ui, "Retocar en Programar").clicked() {
+            if widgets::main_button(ui, tr("Retocar en Programar", "Edit in Program")).clicked() {
                 library::load(app, id);
                 keep = false;
             }
-            if ui.button("Duplicar").clicked() {
+            if ui.button(tr("Duplicar", "Duplicate")).clicked() {
                 app.motor.edit("duplicar", |show| {
-                    let copy = Scene { id: show.next_id(), name: format!("{} (copia)", s.name), ..s.clone() };
+                    let copy = Scene { id: show.next_id(), name: t!("{} (copia)", "{} (copy)", s.name), ..s.clone() };
                     show.scenes.insert(n + 1, copy);
                 });
                 keep = false;
             }
             let near = |by: isize| place.and_then(|p| desk.get(p.checked_add_signed(by)?).copied());
-            for (text, to) in [("Antes", near(-1)), ("Después", near(1))] {
+            for (text, to) in [(tr("Antes", "Earlier"), near(-1)), (tr("Después", "Later"), near(1))] {
                 if ui.add_enabled(to.is_some(), egui::Button::new(text)).clicked()
                     && let Some(to) = to
                 {
@@ -324,9 +325,9 @@ pub fn scene_settings(app: &mut App, ctx: &egui::Context, show: &Show) {
         });
         ui.separator();
         ui.horizontal(|ui| {
-            keep &= !ui.button("Hecho").clicked();
+            keep &= !ui.button(tr("Hecho", "Done")).clicked();
             ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                let (text, why) = if scene.desk { ("Quitar de Directo", "Sigue en la biblioteca") } else { ("Poner en Directo", "Al final de las que hay") };
+                let (text, why) = if scene.desk { (tr("Quitar de Directo", "Remove from Live"), tr("Sigue en la biblioteca", "It stays in the library")) } else { (tr("Poner en Directo", "Add to Live"), tr("Al final de las que hay", "At the end")) };
                 if ui.button(text).on_hover_text(why).clicked() {
                     library::set_desk(app, id, !scene.desk);
                     keep = false;
@@ -362,8 +363,8 @@ fn cue_settings(app: &mut App, ctx: &egui::Context, show: &Show) {
                 ui.selectable_value(&mut c.scene, s.id, &s.name);
             }
         });
-        ui.add(TextEdit::singleline(&mut c.note).hint_text("Cuándo: «al subir el ponente»").desired_width(f32::INFINITY));
-        for (value, text, first, least) in [(&mut c.fade, "Con otro fundido", own, 0.0), (&mut c.follow, "Pasa sola a la siguiente después de", 5.0, 0.1)] {
+        ui.add(TextEdit::singleline(&mut c.note).hint_text(tr("Cuándo: «al subir el ponente»", "When: “as the speaker walks on”")).desired_width(f32::INFINITY));
+        for (value, text, first, least) in [(&mut c.fade, tr("Con otro fundido", "With a different fade"), own, 0.0), (&mut c.follow, tr("Pasa sola a la siguiente después de", "Goes to the next one by itself after"), 5.0, 0.1)] {
             ui.horizontal(|ui| {
                 let mut on = value.is_some();
                 if ui.checkbox(&mut on, text).changed() {
@@ -376,8 +377,8 @@ fn cue_settings(app: &mut App, ctx: &egui::Context, show: &Show) {
         }
         ui.separator();
         ui.horizontal(|ui| {
-            keep &= !ui.button("Hecho").clicked();
-            for (text, to) in [("Subir", i.checked_sub(1)), ("Bajar", Some(i + 1).filter(|t| *t < show.cues.len()))] {
+            keep &= !ui.button(tr("Hecho", "Done")).clicked();
+            for (text, to) in [(tr("Subir", "Move up"), i.checked_sub(1)), (tr("Bajar", "Move down"), Some(i + 1).filter(|t| *t < show.cues.len()))] {
                 if ui.add_enabled(to.is_some(), egui::Button::new(text)).clicked()
                     && let Some(to) = to
                 {
@@ -386,7 +387,7 @@ fn cue_settings(app: &mut App, ctx: &egui::Context, show: &Show) {
                 }
             }
             ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                if widgets::delete(ui, ("paso", i), "Quitar cue") {
+                if widgets::delete(ui, ("paso", i), tr("Quitar cue", "Remove cue")) {
                     app.motor.edit("quitar paso", |s| drop(s.cues.remove(i)));
                     // Que el siguiente siga siendo el mismo.
                     app.motor.live(|l, _| l.cue = l.cue.and_then(|c| if c >= i { c.checked_sub(1) } else { Some(c) }));

@@ -1,6 +1,7 @@
 //! Todo lo de Candela menos la ventana: qué aparatos hay, qué escenas, qué vale cada canal
 //! en cada momento y por dónde sale.
 
+pub mod idioma;
 pub mod library;
 pub mod live;
 pub mod motor;

@@ -43,7 +43,10 @@ Depends: $libs, libegl1, libgl1, libwayland-client0, libwayland-egl1, libwayland
 Section: misc
 Priority: optional
 Homepage: https://github.com/jaso69/candela
-Description: mesa de luces DMX
+Description: DMX lighting console
+ Candela controls stage lights over Art-Net, sACN and USB interfaces: scenes,
+ cue list, effects, moving heads and MIDI controllers.
+ .
  Candela maneja focos por Art-Net, sACN e interfaces USB: escenas, cuelist,
  efectos, cabezas móviles y controladores MIDI.
 EOF

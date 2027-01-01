@@ -1,5 +1,6 @@
 //! Los mandos de una mesa de luces: grandes, y que digan solos cuánto valen.
 
+use candela_nucleo::idioma::tr;
 use eframe::egui::{self, Align2, Color32, CursorIcon, FontId, Mesh, Pos2, Rect, Response, RichText, Sense, Shape, Stroke, StrokeKind, Ui, Vec2};
 
 use crate::theme;
@@ -28,7 +29,7 @@ pub fn delete(ui: &mut Ui, id: impl std::hash::Hash + std::fmt::Debug, text: &st
     let id = egui::Id::unique(("borrar", id));
     let now = ui.input(|i| i.time);
     let sure = ui.data(|d| d.get_temp::<f64>(id)).is_some_and(|t| now - t < 4.0);
-    let label = if sure { RichText::new("Sí, eliminar").color(theme::ERROR) } else { RichText::new(text).color(theme::MUTED) };
+    let label = if sure { RichText::new(tr("Sí, eliminar", "Yes, delete")).color(theme::ERROR) } else { RichText::new(text).color(theme::MUTED) };
     let clicked = ui.add(egui::Button::new(label).frame(sure)).clicked();
     if clicked {
         ui.data_mut(|d| {

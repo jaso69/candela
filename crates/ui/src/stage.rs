@@ -1,6 +1,7 @@
 //! El plano: cada aparato en su sitio, con la luz que está dando.
 
 use candela_nucleo::Id;
+use candela_nucleo::idioma::tr;
 use candela_nucleo::live::Seen;
 use eframe::egui::{self, Align2, Color32, CursorIcon, FontId, Painter, Pos2, Rect, Sense, Shape, Stroke, StrokeKind, Ui, Vec2};
 
@@ -55,7 +56,7 @@ pub fn show(app: &mut App, ui: &mut Ui, size: Vec2, hands: bool) {
     for i in 0..=8 {
         painter.hline(area.x_range(), egui::lerp(area.y_range(), i as f32 / 8.0), Stroke::new(1.0, grid));
     }
-    painter.text(Pos2::new(rect.center().x, rect.bottom() - 13.0), Align2::CENTER_CENTER, "PÚBLICO", FontId::proportional(11.0), theme::MUTED.gamma_multiply(0.7));
+    painter.text(Pos2::new(rect.center().x, rect.bottom() - 13.0), Align2::CENTER_CENTER, tr("PÚBLICO", "AUDIENCE"), FontId::proportional(11.0), theme::MUTED.gamma_multiply(0.7));
 
     let seen: Vec<Seen> = show.fixtures.iter().map(|f| app.view.seen(f.id)).collect();
     for (f, s) in show.fixtures.iter().zip(&seen).filter(|(_, s)| s.level > 0.0) {

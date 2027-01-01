@@ -11,15 +11,16 @@ source, GPL-3.0.
 
 - **Download:** `.deb` for Ubuntu and `.rpm` for Fedora, in [Releases](https://github.com/jaso69/candela/releases/latest).
 - **More information and screenshots:** [studioav-os.com/en/candela](https://studioav-os.com/en/candela/)
-- **Language:** the interface, the manual and the rest of this README are in Spanish only for now.
+- **Language:** the interface and the manual are in English and Spanish. It follows the system language, and the
+  EN/ES button at the top changes it. The rest of this README is in Spanish.
 
 Part of [StudioAV-OS](https://studioav-os.com/en/), a Linux distribution for auditoriums and control rooms. Issues in English are welcome.
 
 ## Instalar
 
 ```sh
-sudo apt install ./dist/candela_0.3.1_amd64.deb            # Ubuntu 26.04
-sudo dnf install ./dist/candela-0.3.1-1.fc44.x86_64.rpm    # Fedora 44
+sudo apt install ./dist/candela_0.4.0_amd64.deb            # Ubuntu 26.04
+sudo dnf install ./dist/candela-0.4.0-1.fc44.x86_64.rpm    # Fedora 44
 ```
 
 Los paquetes se hacen con `scripts/deb.sh` y `scripts/rpm.sh`, en cualquier Linux con docker o podman, y
@@ -28,6 +29,7 @@ quedan en `dist/`. El manual de uso está dentro del programa, en «Ayuda» o co
 
 ## Qué hace
 
+- **Idioma:** español e inglés, el del sistema o el que se elija con el botón EN/ES de arriba.
 - **Directo:** escenas de un toque con su fundido, escenas que se suman, cuelist con GO, master, faders de grupo y blackout.
 - **Programar:** plano del escenario en vivo; luz, color, posición, fan y diez efectos al ritmo del tempo.
 - **Biblioteca:** todas las escenas del espectáculo; en Directo, solo las que se quieran.

@@ -8,7 +8,9 @@ use std::time::{Duration, Instant};
 use anyhow::Result;
 use socket2::{Domain, Protocol, SockRef, Socket, Type};
 
+use crate::idioma::tr;
 use crate::show::{Output, Show, Way};
+use crate::t;
 use crate::usb::Usb;
 use crate::wire::{self, Node};
 
@@ -140,12 +142,12 @@ impl Outs {
             // En el puerto de Art-Net, que es a donde contestan los nodos. Ocupado, se manda igual.
             self.socket = Some(socket(wire::ARTNET).or_else(|_| socket(0))?);
         }
-        self.socket.as_ref().ok_or_else(|| anyhow::anyhow!("sin red"))
+        self.socket.as_ref().ok_or_else(|| anyhow::anyhow!(tr("sin red", "no network")))
     }
 
     fn send_net(&mut self, way: &Way, data: &[u8; 512], end: bool) -> Result<()> {
         let (seq, cid, card) = (self.seq, self.cid, self.card.clone());
-        let there = || card.clone().ok_or_else(|| anyhow::anyhow!("no hay red, o falta la tarjeta elegida"));
+        let there = || card.clone().ok_or_else(|| anyhow::anyhow!(tr("no hay red, o falta la tarjeta elegida", "no network, or the chosen card is missing")));
         let (packet, to) = match way {
             Way::ArtNet { to, universe } => {
                 let ip = match to {
@@ -170,7 +172,7 @@ impl Outs {
         match self.net()?.send_to(&packet, to) {
             // Lleno: se pierde este, y detrás viene otro. Y si el otro no escucha, ya escuchará.
             Err(e) if !matches!(e.kind(), ErrorKind::WouldBlock | ErrorKind::ConnectionRefused) => Err(match e.kind() {
-                ErrorKind::NetworkUnreachable | ErrorKind::HostUnreachable => anyhow::anyhow!("no se llega a {}", to.ip()),
+                ErrorKind::NetworkUnreachable | ErrorKind::HostUnreachable => anyhow::anyhow!(t!("no se llega a {}", "{} cannot be reached", to.ip())),
                 _ => e.into(),
             }),
             _ => Ok(()),
@@ -210,7 +212,7 @@ impl Outs {
     pub fn search(&mut self, extra: &[Ipv4Addr]) -> Result<()> {
         self.nodes.clear();
         let card = self.card.clone().map(|c| c.broadcast);
-        let mut sent = Err(anyhow::anyhow!("no hay red, o falta la tarjeta elegida"));
+        let mut sent = Err(anyhow::anyhow!(tr("no hay red, o falta la tarjeta elegida", "no network, or the chosen card is missing")));
         for ip in card.into_iter().chain(extra.iter().copied()) {
             let one = self.net()?.send_to(&wire::art_poll(), (ip, wire::ARTNET));
             if sent.is_err() {

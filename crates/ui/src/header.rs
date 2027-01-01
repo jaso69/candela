@@ -2,7 +2,9 @@
 
 use std::time::Duration;
 
+use candela_nucleo::idioma::{english, tr};
 use candela_nucleo::out::Status;
+use candela_nucleo::t;
 use eframe::egui::{self, Align2, Color32, FontId, Mesh, Painter, Pos2, Rect, Response, Role, RichText, Sense, Shape, Stroke, StrokeKind, Ui, Vec2, WidgetInfo};
 
 use crate::{App, PAGES, Page, theme, widgets};
@@ -119,13 +121,13 @@ impl App {
     /// Lo de esa página que hay que saber desde cualquier otra.
     fn light(&self, page: Page) -> Option<(Color32, String)> {
         match page {
-            Page::Program if !self.now.manual.is_empty() => Some((theme::WARN, "Hay algo puesto a mano".into())),
-            Page::Shows if self.keeper.dirty() => Some((theme::WARN, "Hay cambios sin guardar. Control+S los guarda".into())),
-            Page::Channels if !self.now.raw.is_empty() => Some((theme::WARN, "Hay canales fijados a mano".into())),
+            Page::Program if !self.now.manual.is_empty() => Some((theme::WARN, tr("Hay algo puesto a mano", "There are manual changes").into())),
+            Page::Shows if self.keeper.dirty() => Some((theme::WARN, tr("Hay cambios sin guardar. Control+S los guarda", "There are unsaved changes. Control+S saves them").into())),
+            Page::Channels if !self.now.raw.is_empty() => Some((theme::WARN, tr("Hay canales fijados a mano", "Some channels are held").into())),
             Page::Outputs => {
                 let bad = self.view.status.iter().find_map(|s| if let Status::Bad(e) = s { Some(e) } else { None });
                 let good = self.view.status.contains(&Status::Good);
-                bad.map(|e| (theme::ERROR, format!("Una salida falla: {e}"))).or(good.then(|| (theme::GREEN.gamma_multiply(1.4), "Se está mandando señal".into())))
+                bad.map(|e| (theme::ERROR, t!("Una salida falla: {e}", "An output is failing: {e}"))).or(good.then(|| (theme::GREEN.gamma_multiply(1.4), tr("Se está mandando señal", "Sending signal").into())))
             }
             _ => None,
         }
@@ -151,17 +153,26 @@ impl App {
             ui.label(RichText::new("Candela").size(18.0).color(Color32::WHITE));
         }
         ui.add_space(12.0);
-        for (name, page) in PAGES {
+        for page in PAGES {
             // El acto, lo que hay enchufado y lo demás.
             if matches!(page, Page::Patch | Page::Surface) {
                 let (gap, _) = ui.allocate_exact_size(Vec2::new(9.0, HEIGHT), Sense::hover());
                 ui.painter().vline(gap.center().x, gap.y_range().shrink(15.0), Stroke::new(1.0, theme::LINE));
             }
-            if tab(ui, name, page, self.page == page, self.light(page)).clicked() {
+            if tab(ui, page.name(), page, self.page == page, self.light(page)).clicked() {
                 self.go(page);
             }
         }
-        ui.add_space(12.0);
+        // Corto, que aquí no sobra sitio; entero, al pasar por encima.
+        ui.add_space(4.0);
+        let other = egui::Button::new(RichText::new(tr("EN", "ES")).size(13.0).color(theme::MUTED)).frame(false);
+        if ui.add(other).on_hover_text(tr("English", "Español")).clicked() {
+            let now = !english();
+            candela_nucleo::idioma::set_english(now);
+            let r = self.keeper.store.save_language(if now { "en" } else { "es" });
+            self.told(tr("No se ha guardado el idioma", "The language has not been saved"), r);
+        }
+        ui.add_space(8.0);
         ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
             ui.spacing_mut().item_spacing.x = 8.0;
             self.blackout(ui);
@@ -187,7 +198,7 @@ impl App {
         let pulse = 0.75 + 0.25 * (ui.input(|i| i.time) * 4.0).sin() as f32;
         let fill = if on { theme::RED.gamma_multiply(pulse) } else { theme::KEY };
         let button = egui::Button::new(RichText::new("BLACKOUT").strong().color(Color32::WHITE)).fill(fill).stroke(Stroke::new(1.0, theme::RED));
-        if ui.add_sized([116.0, INNER], button).on_hover_text("Apaga todos los focos, y al volver a pulsar los deja como estaban").clicked() {
+        if ui.add_sized([116.0, INNER], button).on_hover_text(tr("Apaga todos los focos, y al volver a pulsar los deja como estaban", "Turns off every fixture, and pressing again leaves them as they were")).clicked() {
             self.motor.live(|l, _| l.blackout = !on);
         }
         if on {
@@ -211,10 +222,10 @@ impl App {
         }
         r.context_menu(|ui| {
             let mut bpm = self.now.bpm;
-            if widgets::number(ui, &mut bpm, 20.0..=300.0, " golpes por minuto").changed() {
+            if widgets::number(ui, &mut bpm, 20.0..=300.0, tr(" golpes por minuto", " beats per minute")).changed() {
                 self.motor.live(|l, _| l.bpm = bpm);
             }
         });
-        r.on_hover_text("Pulsa al ritmo de la música. Con el botón derecho se escribe");
+        r.on_hover_text(tr("Pulsa al ritmo de la música. Con el botón derecho se escribe", "Tap along with the music. Right-click to type it"));
     }
 }

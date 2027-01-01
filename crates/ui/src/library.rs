@@ -1,7 +1,8 @@
 //! La biblioteca: todas las escenas del espectáculo. Directo enseña las que se quieran, y solo
 //! aquí se eliminan.
 
-use candela_nucleo::{Id, Scene, Show};
+use candela_nucleo::idioma::tr;
+use candela_nucleo::{Id, Scene, Show, t};
 use eframe::egui::{self, Align2, Color32, Context, FontId, Pos2, Rect, RichText, ScrollArea, Sense, Stroke, StrokeKind, Ui, Vec2};
 
 use crate::{App, Page, empty, live, modal, theme, widgets};
@@ -62,9 +63,9 @@ pub fn set_desk(app: &mut App, id: Id, on: bool) {
 pub fn page(app: &mut App, ui: &mut Ui) {
     let show = app.view.show.clone();
     if show.scenes.is_empty() {
-        empty(ui, "La biblioteca está vacía", "Las escenas que se guardan en «Programar» quedan aquí.");
+        empty(ui, tr("La biblioteca está vacía", "The library is empty"), tr("Las escenas que se guardan en «Programar» quedan aquí.", "Scenes saved in “Program” are kept here."));
         ui.vertical_centered(|ui| {
-            if widgets::main_button(ui, "Ir a Programar").clicked() {
+            if widgets::main_button(ui, tr("Ir a Programar", "Go to Program")).clicked() {
                 app.go(Page::Program);
             }
         });
@@ -98,12 +99,12 @@ fn row(app: &mut App, ui: &mut Ui, show: &Show, s: &Scene) {
     const BUTTONS: f32 = 390.0;
     let mut below = format!("{} s", s.fade);
     if s.add {
-        below += " · se suma";
+        below += tr(" · se suma", " · adds");
     }
     match show.cues.iter().filter(|c| c.scene == s.id).count() {
         0 => {}
-        1 => below += " · en 1 cue",
-        n => below += &format!(" · en {n} cues"),
+        1 => below += tr(" · en 1 cue", " · in 1 cue"),
+        n => below += &t!(" · en {n} cues", " · in {n} cues"),
     }
     let (rect, clicked) = tile(ui, s, &below);
     let buttons = Rect::from_min_max(Pos2::new(rect.right() - BUTTONS, rect.top()), rect.max - Vec2::new(12.0, 0.0));
@@ -113,14 +114,14 @@ fn row(app: &mut App, ui: &mut Ui, show: &Show, s: &Scene) {
         load(app, s.id);
     }
     let mut side = ui.new_child(egui::UiBuilder::new().max_rect(buttons).layout(egui::Layout::right_to_left(egui::Align::Center)));
-    if widgets::delete(&mut side, ("escena", s.id), "Eliminar") {
+    if widgets::delete(&mut side, ("escena", s.id), tr("Eliminar", "Delete")) {
         app.motor.edit("eliminar escena", |show| show.remove_scene(s.id));
-        app.say(format!("Eliminada «{}». Control+Z la recupera", s.name), false);
+        app.say(t!("Eliminada «{}». Control+Z la recupera", "“{}” deleted. Control+Z brings it back", s.name), false);
     }
-    if side.button("Ajustes…").clicked() {
+    if side.button(tr("Ajustes…", "Settings…")).clicked() {
         app.live.scene = Some(s.id);
     }
-    let text = if s.desk { "En Directo" } else { "Poner en Directo" };
+    let text = if s.desk { tr("En Directo", "In Live") } else { tr("Poner en Directo", "Add to Live") };
     if widgets::toggle(&mut side, s.desk, text, [140.0, 36.0], theme::BLUE).clicked() {
         set_desk(app, s.id, !s.desk);
     }
@@ -131,17 +132,17 @@ pub fn dialogs(app: &mut App, ctx: &Context) {
     let show = app.view.show.clone();
     if let Some(what) = app.library.picking {
         live::refresh(app, &show);
-        let title = if what == Pick::Program { "Cargar escena" } else { "Añadir a Directo" };
+        let title = if what == Pick::Program { tr("Cargar escena", "Load scene") } else { tr("Añadir a Directo", "Add to Live") };
         let some: Vec<&Scene> = sorted(&show).into_iter().filter(|s| what == Pick::Program || !s.desk).collect();
         let mut chosen = None;
         let mut program = false;
         let keep = modal::show(ctx, "elegir-escena", title, 620.0, |ui| {
             if some.is_empty() {
-                ui.label(RichText::new("Todas las de la biblioteca están ya en Directo.").color(theme::MUTED));
+                ui.label(RichText::new(tr("Todas las de la biblioteca están ya en Directo.", "Every scene in the library is already in Live.")).color(theme::MUTED));
             }
             ScrollArea::vertical().max_height(440.0).show(ui, |ui| {
                 for s in &some {
-                    let (rect, clicked) = tile(ui, s, &format!("{} s{}", s.fade, if s.add { " · se suma" } else { "" }));
+                    let (rect, clicked) = tile(ui, s, &format!("{} s{}", s.fade, if s.add { tr(" · se suma", " · adds") } else { "" }));
                     let lights = Rect::from_min_max(Pos2::new(rect.left() + 340.0, rect.center().y - 6.0), Pos2::new(rect.right() - 12.0, rect.center().y + 6.0));
                     live::strip(app, ui.painter(), lights, s.id);
                     if clicked {
@@ -152,9 +153,9 @@ pub fn dialogs(app: &mut App, ctx: &Context) {
             ui.add_space(8.0);
             ui.horizontal(|ui| {
                 if what == Pick::Live {
-                    program = ui.button("Hacer una nueva en Programar").clicked();
+                    program = ui.button(tr("Hacer una nueva en Programar", "Make a new one in Program")).clicked();
                 }
-                !ui.button("Cerrar").clicked()
+                !ui.button(tr("Cerrar", "Close")).clicked()
             })
             .inner
         });
@@ -173,12 +174,12 @@ pub fn dialogs(app: &mut App, ctx: &Context) {
     }
     if let Some(id) = app.library.loading {
         let mut go = false;
-        let keep = modal::show(ctx, "cargar-escena", "Hay algo puesto a mano sin guardar", 460.0, |ui| {
-            ui.label("Al cargar otra escena se pierde.");
+        let keep = modal::show(ctx, "cargar-escena", tr("Hay algo puesto a mano sin guardar", "There are unsaved manual changes"), 460.0, |ui| {
+            ui.label(tr("Al cargar otra escena se pierde.", "Loading another scene discards them."));
             ui.add_space(8.0);
             ui.horizontal(|ui| {
-                go = ui.button("Cargar de todos modos").clicked();
-                !widgets::main_button(ui, "Cancelar").clicked()
+                go = ui.button(tr("Cargar de todos modos", "Load anyway")).clicked();
+                !widgets::main_button(ui, tr("Cancelar", "Cancel")).clicked()
             })
             .inner
         });

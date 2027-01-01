@@ -8,6 +8,7 @@ use std::time::{Duration, Instant};
 use crate::live::{Frame, Live, Seen};
 use crate::out::{Outs, Status};
 use crate::show::{Fixture, Id, Show};
+use crate::t;
 use crate::wire::Node;
 
 pub const RATE: f32 = 40.0;
@@ -128,7 +129,7 @@ impl Motor {
                     c.nodes.clone_from(&outs.nodes);
                 }
                 if let Some(e) = trouble {
-                    c.trouble = Some(format!("No se pueden buscar nodos: {e:#}"));
+                    c.trouble = Some(t!("No se pueden buscar nodos: {e:#}", "Cannot look for nodes: {e:#}"));
                 }
             }
             let now = Instant::now();
