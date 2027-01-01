@@ -3,6 +3,18 @@
 Mesa de luces DMX para Linux: escenas, cuelist, efectos y cabezas móviles, por la red (Art-Net y sACN) o
 por interfaces USB. Hermana de PixelSwitch 4K, PatchRed y RPG-Wall.
 
+## English
+
+Candela is a DMX lighting console for Linux: one-touch scenes, a cue list with GO, effects and moving heads, with a live
+view of the stage plan and more than 2,000 fixture models. It outputs over Art-Net, sACN or USB interfaces. Free and open
+source, GPL-3.0.
+
+- **Download:** `.deb` for Ubuntu and `.rpm` for Fedora, in [Releases](https://github.com/jaso69/candela/releases/latest).
+- **More information and screenshots:** [studioav-os.com/en/candela](https://studioav-os.com/en/candela/)
+- **Language:** the interface, the manual and the rest of this README are in Spanish only for now.
+
+Part of [StudioAV-OS](https://studioav-os.com/en/), a Linux distribution for auditoriums and control rooms. Issues in English are welcome.
+
 ## Instalar
 
 ```sh
